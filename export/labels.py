@@ -11,8 +11,8 @@ LABELS: dict[Language, dict[str, str]] = {
         "recommendations": "Recommendations", "methodology": "Methodology and limits",
         "sources": "Sources", "calculations": "Calculations and assumptions",
         "no_data": "No verified information was found for this section.",
-        "from_notes": "This section lists the verified facts as collected, because a limit was "
-                      "reached before it could be written.",
+        "from_notes": "This section lists the verified facts as collected, because it could not "
+                      "be written.",
         "generated": "Generated on {date} by an AI research system. Check the sources before "
                      "making a decision.",
         "method": "The system ran {searches} new web searches, read {pages} pages and kept "
@@ -45,8 +45,8 @@ LABELS: dict[Language, dict[str, str]] = {
         "recommendations": "Recommandations", "methodology": "Méthodologie et limites",
         "sources": "Sources", "calculations": "Calculs et hypothèses",
         "no_data": "Aucune information vérifiée n'a été trouvée pour cette section.",
-        "from_notes": "Cette section liste les faits vérifiés tels que collectés, car une limite "
-                      "a été atteinte avant sa rédaction.",
+        "from_notes": "Cette section liste les faits vérifiés tels que collectés, car elle n'a "
+                      "pas pu être rédigée.",
         "generated": "Généré le {date} par un système de recherche fondé sur l'IA. Vérifiez les "
                      "sources avant toute décision.",
         "method": "Le système a lancé {searches} nouvelles recherches web, lu {pages} pages et "
@@ -82,7 +82,7 @@ LABELS: dict[Language, dict[str, str]] = {
         "methodology": "المنهجية والحدود", "sources": "المصادر",
         "calculations": "الحسابات والافتراضات",
         "no_data": "لم يتم العثور على معلومات موثقة لهذا القسم.",
-        "from_notes": "يعرض هذا القسم الحقائق الموثقة كما جُمعت، لأن حدا للتشغيل بلغ قبل كتابته.",
+        "from_notes": "يعرض هذا القسم الحقائق الموثقة كما جُمعت، لأنه تعذرت كتابته.",
         "generated": "أُنشئ في {date} بواسطة نظام بحث يعتمد على الذكاء الاصطناعي. تحقق من المصادر "
                      "قبل اتخاذ أي قرار.",
         "method": "أجرى النظام {searches} عملية بحث جديدة وقرأ {pages} صفحة واحتفظ بـ {notes} "

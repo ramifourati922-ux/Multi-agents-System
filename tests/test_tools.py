@@ -42,6 +42,15 @@ async def test_fetch_keeps_text_and_metadata_and_caches(settings):
     assert hits["/a"] == 1
 
 
+async def test_redirected_page_is_cached_under_both_addresses(settings):
+    moved = httpx.Response(301, headers={"location": "https://x.tn/a"})
+    transport, hits = site({"/old": moved, "/a": HTML.format(FACT)})
+    page = await Fetcher(settings, transport).fetch("https://x.tn/old")
+    assert page.url == "https://x.tn/a"
+    await Fetcher(settings, transport).fetch("https://x.tn/a")
+    assert hits["/a"] == 1
+
+
 async def test_robots_txt_is_respected(settings):
     robots = httpx.Response(200, text="User-agent: *\nDisallow: /private")
     transport, hits = site({"/robots.txt": robots, "/private/a": HTML.format(FACT)})

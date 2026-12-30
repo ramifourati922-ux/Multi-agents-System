@@ -43,5 +43,6 @@ async def plan(state: State, ctx: Context, out: dict[str, Any]) -> str:
         topic=state["topic"],
     )
     draft = await ctx.llm.structured(messages, Plan)
+    draft.sections = list(SECTION_ORDER)  # only the user removes sections
     out["plan"] = tidy_plan(draft, ctx.settings.max_questions)
     return f"{len(out['plan'].questions)} questions planned"

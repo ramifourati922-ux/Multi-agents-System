@@ -33,8 +33,15 @@ class DataPoint(BaseModel):
     url: str
 
     @property
+    def rounded(self) -> str:
+        """The API gives up to 14 digits, which say nothing and end up in the report."""
+        if abs(self.value) >= 1e6 or self.value == int(self.value):
+            return f"{self.value:.0f}"
+        return f"{self.value:.1f}"
+
+    @property
     def quote(self) -> str:
-        return f"{self.country}, {self.label} ({self.unit}), {self.year}: {self.value:.12g}"
+        return f"{self.country}, {self.label} ({self.unit}), {self.year}: {self.rounded}"
 
 
 class WorldBank:

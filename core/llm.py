@@ -28,6 +28,7 @@ _langfuse: Any = None  # set by `configure_langfuse`
 # random. Many short retries get through; long pauses only add waiting.
 MAX_ATTEMPTS = 20
 FALLBACK_AFTER = 4
+MAX_QUOTA_WAITS = 10
 
 # Gemma 4 rejects the thinking budget that LiteLLM derives from `reasoning_effort`, but accepts a
 # thinking level, which LiteLLM only passes through as an extra field.
@@ -155,8 +156,9 @@ class LiteLLMClient:
         tokens = estimate_tokens(messages)
         if tokens > s.max_prompt_tokens * 1.3:  # estimates run high, so only stop clear mistakes
             raise LLMError(f"Prompt of about {tokens} tokens exceeds {s.max_prompt_tokens}")
-        failures = 0
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        failures = attempt = quota_waits = 0
+        while True:
+            attempt += 1
             self.budget.check()
             ticket = await self.limiter.acquire(model, tokens)
             try:
@@ -179,13 +181,17 @@ class LiteLLMClient:
                     if quota.per_minute_requests:
                         self.limiter.learn(model, quota.per_minute_requests)
                     delay = (quota.retry_after_s or delay) + 1
+                    quota_waits += 1
+                    if quota_waits <= MAX_QUOTA_WAITS:
+                        attempt -= 1  # waiting for the next minute is not a failure
+                    failures = max(failures, FALLBACK_AFTER) if quota_waits % 2 == 0 else failures
                 else:
                     self.limiter.settle(ticket, 0)  # refused before reading the prompt
                     failures += 1
                 if attempt == MAX_ATTEMPTS:
                     raise LLMError(f"{model}: {type(exc).__name__}") from exc
                 logger.info("%s: %s, retry in %.0f s", model, type(exc).__name__, delay)
-                if s.model_fallback and failures == FALLBACK_AFTER:
+                if s.model_fallback and failures >= FALLBACK_AFTER:
                     model = s.fast_model if model == s.main_model else s.main_model
                     self.budget.counters.fallbacks += 1
                     failures, delay = 0, 1.0
@@ -197,7 +203,6 @@ class LiteLLMClient:
                 if type(exc).__module__.startswith(("litellm", "openai")):
                     raise LLMError(f"{model}: {type(exc).__name__}") from None
                 raise
-        raise AssertionError("unreachable")
 
     # --- Resume cache: replies already paid for by this run ---
 

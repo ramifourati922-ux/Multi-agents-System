@@ -102,7 +102,8 @@ class Fetcher:
         except ToolError as exc:
             self.cache.set(url, {"error": str(exc)})
             raise
-        self.cache.set(url, page.model_dump())
+        for address in {url, page.url}:  # they differ after a redirect
+            self.cache.set(address, page.model_dump())
         return page
 
     async def _download(self, url: str) -> Page:

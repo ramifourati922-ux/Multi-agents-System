@@ -26,6 +26,7 @@ from tools.sources import RANK
 EVIDENCE_CHARS = 9000
 SYNTHESIS_CHARS = 24_000
 FIX_BATCH = 6
+ENOUGH_NOTES = 6
 
 BRIEFS: dict[SectionKey, str] = {
     "context": "The country or region, its economy and population, and why this market exists.",
@@ -61,6 +62,8 @@ def clean_sentence(raw: Sentence, evidence: Evidence) -> Sentence | None:
     text = re.sub(r"\s*[\[(](?:(?:[QF]\d+N\d+|WBN\d+|C\d+)[,;\s]*)+[\])]", "", raw.text).strip()
     if not text:
         return None
+    if text[-1].isalnum() or text[-1] in "%)":
+        text += "."
     refs = evidence.known(raw.refs)
     figure = any(any(v > 10 for v, _ in n.readings) for n in find_numbers(text))
     return Sentence(text=text, refs=refs, kind="fact" if figure else raw.kind)
@@ -79,13 +82,20 @@ def section_evidence(key: SectionKey, notes: list[Note], analysis: Analysis) -> 
         if table.section == key:
             rows = "\n".join(" | ".join(c.text for c in row) for row in table.rows)
             lines.append(f"Table shown beside the text, “{table.title}”:\n{rows}")
+    own = [n for n in notes if n.section == key]
+    others = [n for n in notes if n.section != key]
+    if len(own) >= ENOUGH_NOTES:
+        others = others[:0]  # otherwise every section repeats the same facts
     used = sum(map(len, lines))
-    for note in sorted(notes, key=lambda n: (n.section != key, RANK[n.source.tier])):
-        line = evidence.note_line(note)
-        if used + len(line) > EVIDENCE_CHARS:
-            break
-        lines.append(line)
-        used += len(line)
+    for title, group in (("For this section:", own), ("Other evidence:", others)):
+        if group:
+            lines.append(title)
+        for note in sorted(group, key=lambda n: RANK[n.source.tier]):
+            line = evidence.note_line(note)
+            if used + len(line) > EVIDENCE_CHARS:
+                break
+            lines.append(line)
+            used += len(line)
     return "\n".join(lines)
 
 
@@ -149,6 +159,7 @@ async def write(state: State, ctx: Context, out: dict[str, Any]) -> str:
                 raw = await ctx.llm.structured(messages, SectionOut, think=False)
             except (LLMError, BudgetExceeded) as exc:
                 ctx.emit("writer", "warning", f"{key}: written from the notes ({exc})", {})
+                out.setdefault("missing", []).append(f"{key}: {exc}")
                 return
         done[key] = Section(key=key, paragraphs=clean_paragraphs(raw.paragraphs, evidence))
         publish()

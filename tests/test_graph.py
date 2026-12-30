@@ -130,6 +130,7 @@ async def test_writer_failure_falls_back_to_the_notes(make_runner):
     run = await complete(runner)
     assert run.status == "done", run.message
     state = await runner.state(run.id)
+    assert any("down" in m for m in state["missing"])
     assert not any(s.generated for s in state["draft"].sections)
     assert "12,5 millions" in (runner.output_dir(run.id) / "report.md").read_text("utf-8")
 

@@ -230,7 +230,7 @@ async def world_bank_notes(task: ResearchTask, ctx: Context, notes: list[Note]) 
                         tier="official",
                     ),
                     metric=point.label,
-                    value=point.value,
+                    value=float(point.rounded),
                     unit=point.unit,
                     year=point.year,
                     geography=point.country,

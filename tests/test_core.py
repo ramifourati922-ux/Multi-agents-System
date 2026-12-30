@@ -84,6 +84,15 @@ async def test_thinking_can_be_skipped(settings, provider):
     assert "reasoning_effort" not in provider.sent[0]
 
 
+async def test_minute_quota_waits_are_not_failures(settings, provider):
+    settings.model_fallback = False
+    text = '{"quotaId": "InputTokensPerModelPerMinute"} "retryDelay": "30s"'
+    provider.script += [error(litellm.RateLimitError, text)] * 9
+    provider.script += [error(litellm.ServiceUnavailableError)] * 15 + [reply('{"value": 1}')]
+    client = LiteLLMClient(settings, Budget(settings))
+    assert (await client.structured(MESSAGES, Answer)).value == 1
+
+
 async def test_daily_quota_stops_at_once(settings, provider):
     text = '{"quotaId": "GenerateRequestsPerDayPerProject", "quotaValue": "14400"}'
     provider.script += [error(litellm.RateLimitError, text)]
