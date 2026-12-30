@@ -29,7 +29,7 @@ class Budget:
         self.counters.completion_tokens += usage.completion_tokens
         self.counters.cost_usd += usage.cost_usd
 
-    def reached(self, share: float = 1.0) -> str:
+    def reached(self, share: float = 1.0, steps: bool = True) -> str:
         """Name the limit of which `share` is used up, or return an empty string.
 
         Early phases stop at a share below 1, which keeps enough for writing the report.
@@ -40,13 +40,14 @@ class Budget:
             ("total time limit", now.elapsed_s, s.total_timeout_s),
             ("step limit", now.steps, s.max_steps),
         )
-        for name, used, limit in checks:
+        for name, used, limit in checks[: 3 if steps else 2]:
             if used >= limit * share:
                 return f"{name} ({limit * share:.0f} of {limit:.0f})" if share < 1 else name
         return ""
 
     def check(self) -> None:
-        if reason := self.reached():
+        """Before each request. The step limit is left to the supervisor: a step may finish."""
+        if reason := self.reached(steps=False):
             raise BudgetExceeded(reason)
 
     def take_search(self) -> bool:
