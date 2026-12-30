@@ -29,7 +29,7 @@ RESEARCH_SHARE = 0.85  # of the token and time limits; the rest is kept for the 
 class ExtractedNote(BaseModel):
     claim: str
     quote: str
-    metric: str = ""
+    metric: str | None = ""
     value: float | None = None
     unit: str | None = ""
     year: int | None = None
@@ -71,7 +71,7 @@ def to_note(raw: ExtractedNote, note_id: str, question: Question, page: Page) ->
             date=page.date,
             tier=classify(page.url),
         ),
-        metric=raw.metric,
+        metric=raw.metric or "",
         value=value,
         unit=raw.unit or "",
         year=raw.year if raw.year and 1900 < raw.year < 2101 else None,

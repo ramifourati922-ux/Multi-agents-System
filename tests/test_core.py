@@ -7,7 +7,7 @@ import pytest
 from pydantic import BaseModel
 
 from core.budget import Budget, BudgetExceeded
-from core.llm import LiteLLMClient, LLMError, _litellm, compact_schema
+from core.llm import LiteLLMClient, LLMError, _litellm, compact_schema, extract_json
 from core.models import Counters, Plan, Usage
 from core.prompts import PROMPT_DIR, load_prompt
 from core.throttle import QuotaError, RateLimiter, in_parallel, pause, with_deadline
@@ -204,3 +204,14 @@ def test_prompt_files_are_valid(name):
     prompt = load_prompt(name)
     assert prompt.version
     assert prompt.system
+
+
+def test_a_wrong_closing_bracket_is_corrected():
+    text = '```json\n{"rows": [[{"t": "a } \\" ]"}}, [{"t": "b"}]], "n": 1}\n```'
+    assert json.loads(extract_json(text)) == {"rows": [[{"t": 'a } " ]'}], [{"t": "b"}]], "n": 1}
+
+
+@pytest.mark.parametrize("text", ['{"rows": [{"t": 1}', '{"a": 1}}', '{"a" 1}'])
+def test_other_broken_json_stays_invalid(text):
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(extract_json(text))

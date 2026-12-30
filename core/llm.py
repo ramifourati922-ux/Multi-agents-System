@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import random
+import re
 from datetime import UTC, datetime
 from functools import cache
 from typing import Any, Protocol, TypeVar
@@ -86,7 +87,31 @@ class LLMClient(Protocol):
 def extract_json(text: str) -> str:
     """Pull the JSON object out of a reply that may be fenced or wrapped in prose."""
     start, end = text.find("{"), text.rfind("}")
-    return text[start : end + 1] if start != -1 and end > start else text
+    if start == -1 or end <= start:
+        return text
+    found = text[start : end + 1]
+    try:
+        json.loads(found)
+    except json.JSONDecodeError:
+        return swap_wrong_brackets(found)
+    return found
+
+
+def swap_wrong_brackets(text: str) -> str:
+    """Correct `}` written for `]` and the reverse, a slip Gemma repeats when asked to fix it.
+
+    Nothing is added or removed: a reply that was cut short stays invalid.
+    """
+    out, expected = list(text), []
+    for match in re.finditer(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', text):
+        token = match.group()
+        if token in ("[", "{"):
+            expected.append("]" if token == "[" else "}")
+        elif token in ("]", "}"):
+            if not expected:
+                return text
+            out[match.start()] = expected.pop()
+    return text if expected else "".join(out)
 
 
 def compact_schema(schema: type[BaseModel]) -> str:

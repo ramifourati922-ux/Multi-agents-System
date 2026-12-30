@@ -282,3 +282,7 @@ async def test_fix_touches_only_rejected_sentences(settings):
     await write(fixing, ctx, out)
     texts = [s.text for _, s in out["draft"].sentences()]
     assert texts == ["It reached 12.5 million.", "Verified before."]
+
+
+def test_a_note_without_a_metric_is_valid():
+    assert ExtractedNote.model_validate({"claim": "a", "quote": "b", "metric": None}).metric is None
