@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from core.llm import LLMClient
 from core.models import Draft, SectionKey, Sentence, Verdict
 from core.prompts import load_prompt
+from core.throttle import in_parallel
 
 MAX_JUDGED = 40  # cited claims judged per report, drawn at random with a fixed seed
 BATCH = 5
@@ -84,8 +85,8 @@ async def judge_claims(claims: list[Claim], llm: LLMClient) -> list[tuple[Claim,
     results: dict[int, tuple[Verdict, str]] = {}
     for _ in range(2):
         todo = [i for i in range(len(claims)) if i not in results]
-        for start in range(0, len(todo), BATCH):
-            batch = todo[start : start + BATCH]
+
+        async def ask(batch: list[int]) -> None:
             items = "\n\n".join(
                 f"{n}. Claim: {claims[i].text}\nSource text:\n{claims[i].evidence[:EVIDENCE_CHARS]}"
                 for n, i in enumerate(batch, 1)
@@ -96,6 +97,8 @@ async def judge_claims(claims: list[Claim], llm: LLMClient) -> list[tuple[Claim,
             for item in reply.items:
                 if 1 <= item.n <= len(batch):
                     results[batch[item.n - 1]] = (item.verdict, item.reason)
+
+        await in_parallel((ask(todo[i : i + BATCH]) for i in range(0, len(todo), BATCH)), 3)
     return [(claims[i], *results[i]) for i in sorted(results)]
 
 

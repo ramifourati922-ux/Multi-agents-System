@@ -9,7 +9,7 @@ import logging
 import re
 import sqlite3
 import time
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
@@ -221,6 +221,26 @@ class RateLimiter:
                 return ticket
             logger.info("Rate limit: waiting %.0f s for %s", delay, model)
             await pause(delay)
+
+
+async def in_parallel(work: Iterable[Awaitable[T]], limit: int) -> list[T]:
+    """Run jobs a few at a time and return their results in order.
+
+    When one fails, the others finish first, so that their work is kept; then its error is raised.
+    """
+    slots = asyncio.Semaphore(limit)
+
+    async def one(job: Awaitable[T]) -> T:
+        async with slots:
+            return await job
+
+    results = await asyncio.gather(*(one(job) for job in work), return_exceptions=True)
+    done: list[T] = []
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+        done.append(result)
+    return done
 
 
 async def with_deadline(work: Awaitable[T], seconds: float) -> T:

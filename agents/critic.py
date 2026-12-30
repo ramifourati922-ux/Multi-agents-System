@@ -23,6 +23,7 @@ from core.models import (
 )
 from core.numbers import unsupported_numbers
 from core.prompts import load_prompt
+from core.throttle import in_parallel
 
 BATCH = 8
 MAX_FOLLOWUPS = 3
@@ -164,8 +165,10 @@ async def review(state: State, ctx: Context, out: dict[str, Any]) -> str:
     result.stale = [i for i, n in cited.items() if n.year and n.year < cutoff]
 
     try:
-        for start in range(0, len(todo), BATCH):
-            batch = todo[start : start + BATCH]
+        finished = 0
+
+        async def check(batch: list[Claim]) -> None:
+            nonlocal finished
             replies = await judge(batch, evidence, ctx)
             for claim in batch:
                 reply = replies.get(claim.key)
@@ -175,14 +178,18 @@ async def review(state: State, ctx: Context, out: dict[str, Any]) -> str:
                 result.checked += 1
                 if reply.verdict not in KEEP:
                     _add_issue(result, claim, reply.verdict, reply.reason, reply.fix, reply.query)
+            finished += len(batch)
             ctx.emit(
                 "critic",
                 "verdicts",
-                f"Checked {min(start + BATCH, len(todo))} of {len(todo)} claims, "
+                f"Checked {finished} of {len(todo)} claims, "
                 f"{len(result.issues)} problems so far",
                 {"verdicts": [{"claim": c.text, "verdict": verdicts.get(c.key, "unchecked")}
                               for c in batch]},
             )  # fmt: skip
+
+        batches = [todo[i : i + BATCH] for i in range(0, len(todo), BATCH)]
+        await in_parallel(map(check, batches), ctx.settings.research_concurrency)
         if round_number == 1:
             out["draft"] = await _contradictions(state, ctx, result)
     except (LLMError, BudgetExceeded, TimeoutError) as exc:

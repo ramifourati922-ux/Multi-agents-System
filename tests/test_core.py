@@ -10,7 +10,7 @@ from core.budget import Budget, BudgetExceeded
 from core.llm import LiteLLMClient, LLMError, _litellm, compact_schema
 from core.models import Counters, Plan, Usage
 from core.prompts import PROMPT_DIR, load_prompt
-from core.throttle import QuotaError, RateLimiter, pause, with_deadline
+from core.throttle import QuotaError, RateLimiter, in_parallel, pause, with_deadline
 
 litellm = _litellm()
 pytestmark = pytest.mark.xdist_group("litellm")  # a slow import: once is enough
@@ -153,6 +153,28 @@ async def test_deadline_ignores_quota_waits():
     with pytest.raises(TimeoutError):
         await with_deadline(asyncio.sleep(5), 0.1)
     assert time.monotonic() - start < 2
+
+
+async def test_parallel_jobs_are_limited_and_finish_despite_an_error():
+    running, peak, done = 0, 0, []
+
+    async def job(i):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        if i == 1:
+            raise ValueError("bad job")
+        done.append(i)
+        return i
+
+    assert await in_parallel((job(i) for i in (5, 6, 7)), 2) == [5, 6, 7]
+    assert peak == 2
+    done.clear()
+    with pytest.raises(ValueError, match="bad job"):
+        await in_parallel((job(i) for i in range(4)), 2)
+    assert done == [0, 2, 3]
 
 
 def test_schema_keeps_a_field_named_title():
