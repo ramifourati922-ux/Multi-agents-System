@@ -105,7 +105,7 @@ async def count_factual(sentences: list[Sentence], llm: LLMClient) -> int:
         batch = sentences[start : start + 25]
         items = "\n".join(f"{n}. {s.text}" for n, s in enumerate(batch, 1))
         reply = await llm.structured(
-            load_prompt("judge_uncited").messages(items=items), Factual, fast=True
+            load_prompt("judge_uncited").messages(items=items), Factual, fast=True, think=False
         )
         total += len({i.n for i in reply.items if i.factual and 1 <= i.n <= len(batch)})
     return total

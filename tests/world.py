@@ -126,7 +126,7 @@ class FakeLLM:
     def count(self):
         return Counter(name for name, _ in self.calls)
 
-    async def structured(self, messages, schema, *, fast=False):
+    async def structured(self, messages, schema, *, fast=False, think=True):
         self.budget.check()
         self.calls.append((schema.__name__, messages))
         reply = self.replies[schema.__name__]

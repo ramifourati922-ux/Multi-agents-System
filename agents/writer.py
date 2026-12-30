@@ -146,7 +146,7 @@ async def write(state: State, ctx: Context, out: dict[str, Any]) -> str:
                 evidence=section_evidence(key, notes, analysis),
             )
             try:
-                raw = await ctx.llm.structured(messages, SectionOut)
+                raw = await ctx.llm.structured(messages, SectionOut, think=False)
             except (LLMError, BudgetExceeded) as exc:
                 ctx.emit("writer", "warning", f"{key}: written from the notes ({exc})", {})
                 return
@@ -167,7 +167,7 @@ async def write(state: State, ctx: Context, out: dict[str, Any]) -> str:
             topic=state["topic"],
             sections=sections_text(body),
         )
-        raw = await ctx.llm.structured(messages, SectionOut)
+        raw = await ctx.llm.structured(messages, SectionOut, think=False)
         done[key] = Section(key=key, paragraphs=clean_paragraphs(raw.paragraphs, evidence))
         publish()
         ctx.emit("writer", "section", f"Section written: {key.replace('_', ' ')}", {"key": key})
@@ -201,7 +201,7 @@ async def fix(state: State, ctx: Context, out: dict[str, Any]) -> str:
         messages = load_prompt("writer_fix").messages(
             language=LANGUAGE_NAMES[state["language"]], items="\n\n".join(parts)
         )
-        reply = await ctx.llm.structured(messages, FixesOut)
+        reply = await ctx.llm.structured(messages, FixesOut, think=False)
         for item in reply.fixes:
             if 1 <= item.n <= len(batch):
                 sentence = Sentence(text=item.text, refs=item.refs, kind=item.kind)

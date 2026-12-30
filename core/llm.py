@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import os
+import random
 from datetime import UTC, datetime
 from functools import cache
 from typing import Any, Protocol, TypeVar
@@ -23,8 +24,14 @@ logger = logging.getLogger(__name__)
 
 _langfuse: Any = None  # set by `configure_langfuse`
 
-MAX_ATTEMPTS = 8
-FALLBACK_AFTER = 3
+# Measured on a busy day: Gemma refuses up to 4 requests out of 5, mostly in under a second and at
+# random. Many short retries get through; long pauses only add waiting.
+MAX_ATTEMPTS = 20
+FALLBACK_AFTER = 4
+
+# Gemma 4 rejects the thinking budget that LiteLLM derives from `reasoning_effort`, but accepts a
+# thinking level, which LiteLLM only passes through as an extra field.
+NO_THINKING = {"generationConfig": {"thinkingConfig": {"thinkingLevel": "minimal"}}}
 
 Message = dict[str, Any]
 T = TypeVar("T", bound=BaseModel)
@@ -67,7 +74,7 @@ class LLMClient(Protocol):
     """What the agents depend on. Tests provide a fake."""
 
     async def structured(
-        self, messages: list[Message], schema: type[T], *, fast: bool = False
+        self, messages: list[Message], schema: type[T], *, fast: bool = False, think: bool = True
     ) -> T: ...
 
     async def with_tools(
@@ -162,7 +169,7 @@ class LiteLLMClient:
                 return response, model, usage
             except _transient() as exc:
                 self.budget.add_usage(Usage(requests=1))
-                delay = min(2.0**attempt, 30.0)
+                delay = min(1.0 + attempt, 8.0) * random.uniform(0.7, 1.3)
                 if isinstance(exc, _litellm().RateLimitError):
                     quota = parse_quota_error(str(exc))
                     if quota.daily:
@@ -173,15 +180,16 @@ class LiteLLMClient:
                         self.limiter.learn(model, quota.per_minute_requests)
                     delay = (quota.retry_after_s or delay) + 1
                 else:
-                    failures += 1  # the estimate stays reserved: overloads seem to count too
+                    self.limiter.settle(ticket, 0)  # refused before reading the prompt
+                    failures += 1
                 if attempt == MAX_ATTEMPTS:
                     raise LLMError(f"{model}: {type(exc).__name__}") from exc
-                logger.warning("%s: %s, retry in %.0f s", model, type(exc).__name__, delay)
+                logger.info("%s: %s, retry in %.0f s", model, type(exc).__name__, delay)
                 if s.model_fallback and failures == FALLBACK_AFTER:
                     model = s.fast_model if model == s.main_model else s.main_model
                     self.budget.counters.fallbacks += 1
                     failures, delay = 0, 1.0
-                    logger.warning("Falling back to %s", model)
+                    logger.info("Falling back to %s", model)
                 await pause(delay)
             except Exception as exc:
                 # LiteLLM reuses OpenAI's exception types, which share no public base class. The
@@ -245,9 +253,13 @@ class LiteLLMClient:
     # --- Public API ---
 
     async def structured(
-        self, messages: list[Message], schema: type[T], *, fast: bool = False
+        self, messages: list[Message], schema: type[T], *, fast: bool = False, think: bool = True
     ) -> T:
-        """Ask for JSON and validate it, giving the model one chance to fix invalid output."""
+        """Ask for JSON and validate it, giving the model one chance to fix invalid output.
+
+        `think=False` skips the hidden reasoning: about four times faster, for copying and drafting
+        tasks whose output is checked afterwards.
+        """
         model = self.settings.fast_model if fast else self.settings.main_model
         instruction = (
             "Reply with a single JSON object and nothing else. It must match this JSON schema:\n"
@@ -257,9 +269,10 @@ class LiteLLMClient:
         convo[-1]["content"] = f"{convo[-1]['content']}\n\n{instruction}"
         error = ""
         for _ in range(2):
-            text, _calls = await self._complete(
-                convo, model, response_format={"type": "json_object"}
-            )
+            options: dict[str, Any] = {"response_format": {"type": "json_object"}}
+            if not think and "gemma-4" in model:
+                options["extra_body"] = NO_THINKING
+            text, _calls = await self._complete(convo, model, **options)
             try:
                 return schema.model_validate_json(extract_json(text))
             except ValidationError as exc:

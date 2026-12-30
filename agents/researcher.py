@@ -106,7 +106,7 @@ async def extract_notes(
         date=page.date or "unknown",
         page=wrap_untrusted(passages),
     )
-    extracted = await ctx.llm.structured(messages, ExtractedNotes, fast=True)
+    extracted = await ctx.llm.structured(messages, ExtractedNotes, fast=True, think=False)
     notes: list[Note] = []
     for raw in extracted.notes[:8]:
         if problem := check_note(raw, passages):

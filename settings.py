@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     model_fallback: bool = True
     llm_temperature: float = 0.0
     llm_timeout_s: float = 120.0
-    # Includes the hidden reasoning tokens. Gemma rejects `reasoning_effort`, so it is never sent.
+    # Includes the hidden reasoning tokens.
     llm_max_output_tokens: int = 8000
     # Free-tier limits, per model. Tokens are input tokens; kept under the real 16K for safety.
     llm_rpm: int = 28

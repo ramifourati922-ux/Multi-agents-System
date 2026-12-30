@@ -33,10 +33,11 @@ def error(kind, text="x"):
 @pytest.fixture
 def provider(monkeypatch):
     """Scripted provider replies; no real waiting."""
-    script, models = [], []
+    script, models, sent = [], [], []
 
     async def completion(**kwargs):
         models.append(kwargs["model"])
+        sent.append(kwargs)
         item = script.pop(0)
         if isinstance(item, Exception):
             raise item
@@ -47,7 +48,7 @@ def provider(monkeypatch):
 
     monkeypatch.setattr(litellm, "acompletion", completion)
     monkeypatch.setattr("core.llm.pause", no_pause)
-    return SimpleNamespace(script=script, models=models)
+    return SimpleNamespace(script=script, models=models, sent=sent)
 
 
 MESSAGES = [{"role": "user", "content": "q"}]
@@ -65,11 +66,22 @@ async def test_invalid_json_is_repaired_once(settings, provider):
 
 
 async def test_overloaded_model_falls_back_to_the_other(settings, provider):
-    provider.script += [error(litellm.ServiceUnavailableError)] * 3 + [reply('{"value": 1}')]
+    provider.script += [error(litellm.ServiceUnavailableError)] * 4 + [reply('{"value": 1}')]
     budget = Budget(settings)
     await LiteLLMClient(settings, budget).structured(MESSAGES, Answer)
-    assert provider.models == [settings.main_model] * 3 + [settings.fast_model]
-    assert (budget.counters.fallbacks, budget.counters.requests) == (1, 4)
+    assert provider.models == [settings.main_model] * 4 + [settings.fast_model]
+    assert (budget.counters.fallbacks, budget.counters.requests) == (1, 5)
+
+
+async def test_thinking_can_be_skipped(settings, provider):
+    provider.script += [reply('{"value": 1}')] * 2
+    client = LiteLLMClient(settings, Budget(settings))
+    await client.structured(MESSAGES, Answer, think=False)
+    await client.structured(MESSAGES, Answer)
+    level = provider.sent[0]["extra_body"]["generationConfig"]["thinkingConfig"]
+    assert level == {"thinkingLevel": "minimal"}
+    assert "extra_body" not in provider.sent[1]
+    assert "reasoning_effort" not in provider.sent[0]
 
 
 async def test_daily_quota_stops_at_once(settings, provider):
