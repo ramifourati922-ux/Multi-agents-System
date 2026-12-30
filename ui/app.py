@@ -288,10 +288,13 @@ def show_blocks(document: Document, blocks: list[Block]) -> None:
 
 
 def main() -> None:
-    st.set_page_config("Market research", ":material/query_stats:", layout="centered")
+    table = st.session_state.get("menu") == "History" and "run" not in st.query_params
+    st.set_page_config(
+        "Market research", ":material/query_stats:", layout="wide" if table else "centered"
+    )
     worker = get_worker()
     page = st.sidebar.radio("Menu", ["New study", "History"], label_visibility="collapsed",
-                            on_change=st.query_params.clear)  # fmt: skip
+                            key="menu", on_change=st.query_params.clear)  # fmt: skip
     if not get_settings().gemini_api_key:
         st.sidebar.warning("GEMINI_API_KEY is not set.")
     run_id = st.query_params.get("run")
