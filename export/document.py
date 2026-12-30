@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from agents.evidence import Evidence, format_value
 from agents.state import State
-from core.models import Analysis, Language, Source
+from core.models import SECTION_ORDER, Analysis, Language, Source
 from core.prompts import prompt_versions
 from export.labels import LABELS
 from settings import Settings
@@ -194,9 +194,18 @@ def _methodology(
             )
             text = f"{c.label} = {format_value(c.value)} {c.unit}{assumed}"
             document.blocks.append(Paragraph(runs=citations.runs(text, [c.id]), style="bullet"))
-    bullets(label["missing"], state.get("missing", []))
+    missing = [readable_failure(m, label) for m in state.get("missing", [])]
+    bullets(label["missing"], list(dict.fromkeys(missing)))
     bullets(label["contradictions"], [_readable(c, state) for r in reviews
                                       for c in r.contradictions])  # fmt: skip
+
+
+def readable_failure(item: str, label: dict[str, str]) -> str:
+    """Readers get plain words. The technical reason stays in the events of the run."""
+    name = item.partition(": ")[0]
+    if name in SECTION_ORDER:
+        return label["not_written"].format(section=label[name])
+    return label.get(f"failed_{name}", item)
 
 
 def _readable(contradiction: str, state: State) -> str:

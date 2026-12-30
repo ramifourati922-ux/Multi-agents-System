@@ -28,6 +28,13 @@ LABELS: dict[Language, dict[str, str]] = {
         "stale": "{count} cited facts are more than {years} years old.",
         "injections": "{count} passages that tried to give orders to the system were ignored.",
         "stopped": "A limit of the run was reached: {reason}.",
+        "not_written": "The section “{section}” could not be written: it "
+                       "lists the collected facts.",
+        "failed_researcher": "The web research was not completed.",
+        "failed_analyst": "The analysis was not completed: tables, calculations, charts or "
+                          "frameworks are missing.",
+        "failed_writer": "The writing was not completed.",
+        "failed_critic": "The fact-check was not completed.",
         "missing": "What is missing", "contradictions": "Sources that disagree",
         "from": "from", "assumption": "assumption", "quote": "Quote",
         "strengths": "Strengths", "weaknesses": "Weaknesses", "opportunities": "Opportunities",
@@ -64,6 +71,13 @@ LABELS: dict[Language, dict[str, str]] = {
         "injections": "{count} passages qui tentaient de donner des ordres au système ont été "
                       "ignorés.",
         "stopped": "Une limite de l'exécution a été atteinte : {reason}.",
+        "not_written": "La section « {section} » n'a pas pu être rédigée : elle liste les faits "
+                       "collectés.",
+        "failed_researcher": "La recherche web n'a pas été terminée.",
+        "failed_analyst": "L'analyse n'a pas été terminée : des tableaux, calculs, graphiques ou "
+                          "cadres d'analyse manquent.",
+        "failed_writer": "La rédaction n'a pas été terminée.",
+        "failed_critic": "La vérification n'a pas été terminée.",
         "missing": "Ce qui manque", "contradictions": "Sources en désaccord",
         "from": "à partir de", "assumption": "hypothèse", "quote": "Citation",
         "strengths": "Forces", "weaknesses": "Faiblesses", "opportunities": "Opportunités",
@@ -96,6 +110,11 @@ LABELS: dict[Language, dict[str, str]] = {
         "stale": "{count} من الحقائق المذكورة يزيد عمرها عن {years} سنوات.",
         "injections": "تم تجاهل {count} من المقاطع التي حاولت إعطاء أوامر للنظام.",
         "stopped": "بلغ التشغيل أحد حدوده: {reason}.",
+        "not_written": "تعذرت كتابة قسم «{section}»: يعرض الحقائق كما جُمعت.",
+        "failed_researcher": "لم يكتمل البحث على الويب.",
+        "failed_analyst": "لم يكتمل التحليل: تنقص جداول أو حسابات أو رسوم بيانية أو أطر تحليل.",
+        "failed_writer": "لم تكتمل الكتابة.",
+        "failed_critic": "لم يكتمل التدقيق.",
         "missing": "ما ينقص", "contradictions": "مصادر متعارضة",
         "from": "انطلاقا من", "assumption": "افتراض", "quote": "اقتباس",
         "strengths": "نقاط القوة", "weaknesses": "نقاط الضعف", "opportunities": "الفرص",

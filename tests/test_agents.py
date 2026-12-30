@@ -23,6 +23,8 @@ from core.models import (
     Source,
     Table,
 )
+from export.document import readable_failure
+from export.labels import LABELS
 from tests.world import INJECTION, PLAN, make_context
 from tools.fetch import Page
 from tools.sandbox import SandboxError
@@ -286,3 +288,15 @@ async def test_fix_touches_only_rejected_sentences(settings):
 
 def test_a_note_without_a_metric_is_valid():
     assert ExtractedNote.model_validate({"claim": "a", "quote": "b", "metric": None}).metric is None
+
+
+def test_failures_are_told_in_plain_words():
+    items = ("analyst: Invalid JSON at line 93", "pricing: timeout", "What do meals cost?")
+    told = [readable_failure(m, LABELS["en"]) for m in items]
+    assert "Invalid JSON" not in told[0] and "analysis" in told[0]
+    assert "Pricing" in told[1] and "timeout" not in told[1]
+    assert told[2] == "What do meals cost?"
+
+
+def test_every_language_has_the_same_labels():
+    assert LABELS["en"].keys() == LABELS["fr"].keys() == LABELS["ar"].keys()

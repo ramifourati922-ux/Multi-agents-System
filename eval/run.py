@@ -6,6 +6,7 @@ where it left off when the same command is run again.
 
 import argparse
 import asyncio
+import ctypes
 import hashlib
 import json
 import sys
@@ -163,6 +164,12 @@ class Evaluation:
         return record
 
 
+def keep_awake() -> None:
+    """Ask Windows not to sleep while this process runs. No setting changes, and it ends with it."""
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x1)  # continuous | system
+
+
 async def main_async(args: argparse.Namespace) -> int:
     settings = get_settings()
     topics = [t for t in load_topics() if not args.topics or t.id in args.topics][: args.limit]
@@ -201,7 +208,9 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="Only the first topics")
     parser.add_argument("--topics", nargs="*", default=[])
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=list(VARIANTS))
-    return asyncio.run(main_async(parser.parse_args()))
+    args = parser.parse_args()
+    keep_awake()
+    return asyncio.run(main_async(args))
 
 
 if __name__ == "__main__":
