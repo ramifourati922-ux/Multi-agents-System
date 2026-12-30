@@ -60,7 +60,7 @@ graph TD;
 
 **Why a supervisor?** Agents that call each other are hard to stop and to debug. Here every step returns to one function, [`decide`](agents/graph.py), which reads the state and the remaining budget. Each phase may use only a share of the limits, so there is always enough left to write the report. When a limit is hit, the report is written from what exists and lists what is missing.
 
-**Why notes instead of raw pages?** The free tier allows 16,000 input tokens per minute, and one web page can use them all. Each page is cut to its relevant passages and turned into notes: claim, exact quote, figure, year, place, URL. Notes are about 20 times smaller than pages, and every later check compares against a quote, not against a summary.
+**Why notes instead of raw pages?** The free tier allows 16,000 input tokens per minute, and one web page can use them all. Each page is cut to its relevant passages and turned into notes: claim, exact quote, figure, year, place, URL. In the first live run, notes were 4.4 times smaller than the readable text of their pages, and every later check compares against a quote, not against a summary.
 
 **Why a critic, and why in two layers?** Comparing figures needs no LLM: code finds that “12.3 million” matches 12,348,573 and that “15%” matches nothing, in three languages. The LLM then judges meaning, such as a claim about one company presented as true for the whole market. Only rejected sentences are rewritten, so verified ones cannot get worse.
 
