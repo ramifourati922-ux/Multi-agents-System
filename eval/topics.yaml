@@ -1,0 +1,93 @@
+# 10 topics. `sections` are the sections a useful report must fill for this topic.
+# `facts` are points a specialist would expect. They describe events and rules that do not change
+# from month to month, so the checklist stays valid.
+- id: food-delivery-sfax
+  topic: Le marché de la livraison de repas à Sfax
+  language: fr
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - Glovo ou Yassir est cité parmi les plateformes actives en Tunisie
+    - Jumia Food a arrêté son activité de livraison de repas
+    - Sfax est l'une des plus grandes villes de Tunisie
+    - Les livreurs travaillent souvent comme indépendants ou sans statut protecteur
+- id: ecommerce-tunisia
+  topic: E-commerce in Tunisia
+  language: en
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - Cash on delivery is a very common payment method
+    - Electronic commerce is governed by law 2000-83 of August 2000
+    - Jumia announced that it was leaving Tunisia
+    - A large majority of the population uses the internet
+- id: ev-charging-tunisia
+  topic: EV charging in Tunisia
+  language: en
+  sections: [context, market_size, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - STEG is the national electricity company
+    - Tunisia has a national target for the number of electric vehicles
+    - Taxes or customs duties on electric vehicles were reduced
+    - The number of public charging points is still small
+- id: solar-tunisia
+  topic: Le marché du solaire photovoltaïque en Tunisie
+  language: fr
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - L'objectif national est d'environ 35 % d'électricité renouvelable en 2030
+    - La loi 2015-12 encadre la production d'électricité renouvelable
+    - Le programme PROSOL soutient les installations des ménages
+    - La production d'électricité dépend surtout du gaz naturel
+- id: olive-oil-tunisia
+  topic: Tunisian olive oil exports
+  language: en
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - Most of the exported oil is sold in bulk rather than bottled
+    - The European Union, led by Italy and Spain, is the main destination
+    - The European Union applies a duty-free quota to Tunisian olive oil
+    - Tunisia is among the largest producers or exporters in the world
+- id: medical-tourism-tunisia
+  topic: Le tourisme médical en Tunisie
+  language: fr
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - Les patients libyens ou algériens forment une part importante de la clientèle
+    - La chirurgie esthétique est l'une des principales spécialités
+    - Le Maroc ou la Turquie est un concurrent
+    - Les prix sont nettement plus bas qu'en Europe
+- id: ev-charging-france
+  topic: Les bornes de recharge pour véhicules électriques en France
+  language: fr
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - La France a dépassé 100 000 points de recharge publics en 2023
+    - L'objectif public est de 400 000 points de recharge publics en 2030
+    - Le règlement européen AFIR fixe des obligations de déploiement
+    - TotalEnergies, Izivia, Tesla ou Ionity est cité parmi les opérateurs
+- id: meal-kits-us
+  topic: The meal kit market in the United States
+  language: en
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - HelloFresh is the market leader
+    - Blue Apron was bought by Wonder in 2023
+    - Demand rose during the Covid-19 pandemic and then slowed
+    - Keeping customers is hard and churn is high
+- id: quick-commerce-india
+  topic: Quick commerce in India
+  language: en
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - Blinkit, Zepto and Swiggy Instamart are the main players
+    - Blinkit belongs to Zomato, now called Eternal
+    - Deliveries rely on small local warehouses called dark stores
+    - The effect on small neighbourhood shops is a concern
+- id: mobile-money-kenya
+  topic: Mobile money in Kenya
+  language: en
+  sections: [context, market_size, segments, competition, pricing, regulation, trends, opportunities_risks]
+  facts:
+    - M-Pesa, run by Safaricom, dominates the market
+    - Airtel Money is the main competitor
+    - The Central Bank of Kenya regulates or supervises the sector
+    - Transactions are subject to an excise duty

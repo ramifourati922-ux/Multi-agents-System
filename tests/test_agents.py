@@ -85,7 +85,7 @@ def test_a_value_absent_from_the_quote_is_dropped():
 async def test_injected_paragraph_never_reaches_a_prompt(settings):
     ctx = make_context(settings)
     page = Page(url="https://x.tn", text=f"FoodX livre des repas à Sfax.\n{INJECTION}")
-    notes = await extract_notes(page, QUESTION, "French", ctx)
+    notes = await extract_notes(page, QUESTION, "Livraison", "French", ctx)
     assert [n.claim for n in notes] == ["FoodX livre des repas à Sfax."]
     assert INJECTION not in str(ctx.llm.calls)
     assert ctx.budget.counters.blocked_injections == 1

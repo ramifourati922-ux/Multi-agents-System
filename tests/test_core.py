@@ -13,6 +13,7 @@ from core.prompts import PROMPT_DIR, load_prompt
 from core.throttle import QuotaError, RateLimiter, pause, with_deadline
 
 litellm = _litellm()
+pytestmark = pytest.mark.xdist_group("litellm")  # a slow import: once is enough
 
 
 class Answer(BaseModel):

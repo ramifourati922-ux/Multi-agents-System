@@ -1,5 +1,6 @@
 """Start, pause and resume runs. Used by the UI, the command line and the evaluation."""
 
+import asyncio
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -62,8 +63,11 @@ class Runner:
 
     async def start(self, topic: str, language: Language) -> Run:
         """Plan the study, then stop for the approval."""
-        run = self.store.create(topic.strip()[:300], language)
-        return await self._advance(run, {"topic": run.topic, "language": language})
+        return await self.resume(self.create(topic, language).id)
+
+    def create(self, topic: str, language: Language) -> Run:
+        """Register a study without starting it, so that the UI can show it at once."""
+        return self.store.create(topic.strip()[:300], language)
 
     async def approve(self, run_id: str, plan: Plan) -> Run:
         return await self._advance(self._get(run_id), Command(resume=plan.model_dump()))
@@ -105,6 +109,8 @@ class Runner:
             status, message = "done", ""
             if "__interrupt__" in result:
                 status = "awaiting_approval"
+        except asyncio.CancelledError:
+            status, message = "paused", "Stopped by the user"
         except QuotaError as exc:
             status, message = "paused", str(exc)
         except Exception as exc:

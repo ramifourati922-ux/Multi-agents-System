@@ -49,7 +49,7 @@ exclude = ["^tests/", "^crew/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --dist loadfile"
+addopts = "-q --dist loadgroup"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]

@@ -57,22 +57,29 @@ class Tavily:
 
 
 class DuckDuckGo:
-    """`ddgs` in auto mode: when DuckDuckGo refuses, it tries other public engines."""
+    """`ddgs`: when DuckDuckGo refuses, other public engines answer. An empty reply is often a
+    refusal in disguise, so it is confirmed by a second and a third engine."""
 
     name = "ddgs"
+    backends = ("auto", "yahoo", "brave")
 
     async def search(self, query: str, limit: int) -> list[SearchResult]:
-        def run() -> list[dict[str, str]]:
+        def run(backend: str) -> list[dict[str, str]]:
             from ddgs import DDGS
 
-            return DDGS(timeout=12).text(query, max_results=limit)
+            return DDGS(timeout=12).text(query, max_results=limit, backend=backend)
 
-        try:
-            rows = await asyncio.wait_for(asyncio.to_thread(run), 30)
-        except Exception as exc:  # the library raises many undocumented types
-            if "No results" in str(exc):
-                return []
-            raise ToolError(f"DuckDuckGo search failed: {type(exc).__name__}") from exc
+        rows: list[dict[str, str]] = []
+        failure = ""
+        for backend in self.backends:
+            try:
+                rows = await asyncio.wait_for(asyncio.to_thread(run, backend), 30)
+            except Exception as exc:  # the library raises many undocumented types
+                failure = "" if "No results" in str(exc) else type(exc).__name__
+            if rows:
+                break
+        if failure and not rows:
+            raise ToolError(f"DuckDuckGo search failed: {failure}")
         return [
             SearchResult(url=r["href"], title=r.get("title", ""), snippet=r.get("body", ""))
             for r in rows

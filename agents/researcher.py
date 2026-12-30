@@ -12,7 +12,7 @@ from agents.state import (
     normalize,
 )
 from core.llm import LLMError
-from core.models import Note, Question, Source
+from core.models import SYNTHESIS_SECTIONS, Note, Question, SectionKey, Source
 from core.numbers import find_numbers, matches, unsupported_numbers
 from core.prompts import load_prompt
 from tools.fetch import Page, relevant_passages
@@ -34,6 +34,7 @@ class ExtractedNote(BaseModel):
     unit: str | None = ""
     year: int | None = None
     geography: str | None = ""
+    section: SectionKey | None = None
 
 
 class ExtractedNotes(BaseModel):
@@ -56,10 +57,11 @@ def to_note(raw: ExtractedNote, note_id: str, question: Question, page: Page) ->
     value = raw.value
     if value is not None and not any(matches(n, value) for n in find_numbers(raw.quote)):
         value = None  # the sentence stays usable, but not as a figure
+    useful = raw.section and raw.section not in SYNTHESIS_SECTIONS
     return Note(
         id=note_id,
         question_id=question.id,
-        section=question.section,
+        section=raw.section if raw.section and useful else question.section,
         claim=raw.claim.strip(),
         quote=raw.quote.strip(),
         source=Source(
@@ -78,7 +80,7 @@ def to_note(raw: ExtractedNote, note_id: str, question: Question, page: Page) ->
 
 
 async def extract_notes(
-    page: Page, question: Question, language: str, ctx: Context, first_index: int = 1
+    page: Page, question: Question, topic: str, language: str, ctx: Context, first_index: int = 1
 ) -> list[Note]:
     """Read one page. Injected instructions are removed first, and the rest is delimited."""
     text, removed = strip_injections(page.text)
@@ -97,6 +99,7 @@ async def extract_notes(
     title, _ = strip_injections(page.title)
     messages = load_prompt("extract_notes").messages(
         language=language,
+        topic=topic,
         question=question.text,
         title=title[:200] or "untitled",
         publisher=(page.publisher or "unknown")[:80],
@@ -157,7 +160,9 @@ async def research(task: ResearchTask, ctx: Context, out: dict[str, Any]) -> str
     if ctx.rag:
         try:
             for page in (await ctx.rag.search(question.text))[:3]:
-                notes += await extract_notes(page, question, language, ctx, len(notes) + 1)
+                notes += await extract_notes(
+                    page, question, task["topic"], language, ctx, len(notes) + 1
+                )
         except ToolError as exc:
             ctx.emit("researcher", "warning", str(exc), {})
     results, problems = await find_pages(question, ctx)
@@ -180,7 +185,7 @@ async def research(task: ResearchTask, ctx: Context, out: dict[str, Any]) -> str
         ctx.budget.counters.pages += 1
         page.title = page.title or result.title
         try:
-            new = await extract_notes(page, question, language, ctx, len(notes) + 1)
+            new = await extract_notes(page, question, task["topic"], language, ctx, len(notes) + 1)
         except LLMError as exc:
             ctx.emit("researcher", "warning", f"{site}: {exc}", {"url": result.url})
             continue

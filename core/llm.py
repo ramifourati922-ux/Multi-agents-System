@@ -173,8 +173,7 @@ class LiteLLMClient:
                         self.limiter.learn(model, quota.per_minute_requests)
                     delay = (quota.retry_after_s or delay) + 1
                 else:
-                    self.limiter.settle(ticket, 0)  # refused before reading the prompt
-                    failures += 1
+                    failures += 1  # the estimate stays reserved: overloads seem to count too
                 if attempt == MAX_ATTEMPTS:
                     raise LLMError(f"{model}: {type(exc).__name__}") from exc
                 logger.warning("%s: %s, retry in %.0f s", model, type(exc).__name__, delay)

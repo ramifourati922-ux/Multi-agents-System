@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from core.models import Counters
+from core.models import Counters, Language
 
 Status = Literal["planning", "awaiting_approval", "running", "paused", "done", "failed"]
 
@@ -19,7 +19,7 @@ Status = Literal["planning", "awaiting_approval", "running", "paused", "done", "
 class Run(BaseModel):
     id: str
     topic: str
-    language: str
+    language: Language
     status: Status
     created: float
     updated: float
@@ -61,7 +61,7 @@ class RunStore:
         finally:
             db.close()
 
-    def create(self, topic: str, language: str) -> Run:
+    def create(self, topic: str, language: Language) -> Run:
         now = time.time()
         run = Run(
             id=uuid.uuid4().hex[:12],
