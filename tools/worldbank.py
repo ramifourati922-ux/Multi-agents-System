@@ -53,13 +53,16 @@ class WorldBank:
         rows = self.cache.get(key, max_age_s=30 * 24 * 3600)
         if rows is None:
             url = f"https://api.worldbank.org/v2/country/{country}/indicator/{code}"
-            try:
-                async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
-                    response = await client.get(url, params={"format": "json", "per_page": 12})
-                    response.raise_for_status()
-                    body = response.json()
-            except (httpx.HTTPError, ValueError) as exc:
-                raise ToolError(f"World Bank failed: {type(exc).__name__}") from exc
+            for attempt in range(3):  # this API often answers only the second time
+                try:
+                    async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
+                        response = await client.get(url, params={"format": "json", "per_page": 12})
+                        response.raise_for_status()
+                        body = response.json()
+                    break
+                except (httpx.HTTPError, ValueError) as exc:
+                    if attempt == 2:
+                        raise ToolError(f"World Bank failed: {type(exc).__name__}") from exc
             rows = body[1] if isinstance(body, list) and len(body) > 1 and body[1] else []
             self.cache.set(key, rows)
         page = f"https://data.worldbank.org/indicator/{code}?locations="

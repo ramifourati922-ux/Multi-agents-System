@@ -1,22 +1,11 @@
-"""Static charts: one series, one hue, direct labels, light grid."""
+"""Static charts: one series, one hue, direct labels, light grid. Matplotlib shapes Arabic."""
 
-import re
 from pathlib import Path
 
 from agents.evidence import format_value
 from core.models import Chart
 
 BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e7e7e7"
-
-
-def display(text: str) -> str:
-    """Matplotlib draws letters one by one, left to right: Arabic must be shaped before."""
-    if not re.search(r"[\u0600-\u06ff]", text):
-        return text
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-
-    return str(get_display(arabic_reshaper.reshape(text)))
 
 
 def short_value(value: float) -> str:
@@ -30,7 +19,7 @@ def draw(chart: Chart, path: Path) -> None:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure  # no pyplot: it is not safe in threads
 
-    labels = [display(p.label if len(p.label) <= 34 else p.label[:33] + "…") for p in chart.points]
+    labels = [p.label if len(p.label) <= 34 else p.label[:33] + "…" for p in chart.points]
     values = [p.value for p in chart.points]
     line = chart.kind == "line"
     figure = Figure(figsize=(7, 3.4 if line else 0.42 * len(labels) + 1.1), facecolor="white")
@@ -64,7 +53,7 @@ def draw(chart: Chart, path: Path) -> None:
     ax.spines[:].set_visible(False)
     ax.tick_params(length=0, labelsize=9, colors=INK)
     unit = f" ({chart.unit})" if chart.unit else ""
-    ax.set_title(display(chart.title + unit), fontsize=11, color=INK, loc="left", pad=12)
+    ax.set_title(chart.title + unit, fontsize=11, color=INK, loc="left", pad=12)
     figure.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=170)

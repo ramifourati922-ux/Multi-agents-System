@@ -82,7 +82,8 @@ class Citations:
         return sorted(set(found))
 
     def runs(self, text: str, refs: Sequence[str]) -> list[Run]:
-        return [Run(text=text), *(Run(cite=n) for n in self.cite(refs))]
+        numbers = self.cite(refs)
+        return [Run(text=text + " " if numbers else text), *(Run(cite=n) for n in numbers)]
 
 
 def build_document(
@@ -157,15 +158,6 @@ def _methodology(
             for item in items:
                 document.blocks.append(Paragraph(runs=[Run(text=item)], style="bullet"))
 
-    if analysis.calculations:
-        document.blocks.append(Heading(text=label["calculations"], level=3))
-        for c in analysis.calculations:
-            assumed = "".join(
-                f"; {label['assumption']}: {a.name} = {a.value:g} ({a.reason})"
-                for a in c.assumptions
-            )
-            text = f"{c.label} = {format_value(c.value)} {c.unit}{assumed}"
-            document.blocks.append(Paragraph(runs=citations.runs(text, [c.id]), style="bullet"))
     document.blocks.append(Heading(text=label["methodology"]))
     paragraph(
         label["method"].format(
@@ -193,6 +185,15 @@ def _methodology(
     models = f"{settings.main_model}, {settings.fast_model}"
     prompts = ", ".join(f"{k} v{v}" for k, v in prompt_versions().items())
     document.blocks.append(Paragraph(runs=[Run(text=f"{models}. {prompts}.")], style="note"))
+    if analysis.calculations:
+        document.blocks.append(Heading(text=label["calculations"], level=3))
+        for c in analysis.calculations:
+            assumed = "".join(
+                f"; {label['assumption']}: {a.name} = {a.value:g} ({a.reason})"
+                for a in c.assumptions
+            )
+            text = f"{c.label} = {format_value(c.value)} {c.unit}{assumed}"
+            document.blocks.append(Paragraph(runs=citations.runs(text, [c.id]), style="bullet"))
     bullets(label["missing"], state.get("missing", []))
     bullets(label["contradictions"], [_readable(c, state) for r in reviews
                                       for c in r.contradictions])  # fmt: skip
