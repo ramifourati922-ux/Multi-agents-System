@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from agents.charts import draw
 from agents.evidence import Evidence
 from agents.state import LANGUAGE_NAMES, Context, State
+from core.llm import LLMError
 from core.models import (
     Analysis,
     Assumption,
@@ -215,22 +216,12 @@ def check_frameworks(raw: FrameworksOut, evidence: Evidence) -> list[Framework]:
     return kept
 
 
-async def analyze(state: State, ctx: Context, out: dict[str, Any]) -> str:
+async def add_numbers(
+    state: State, ctx: Context, analysis: Analysis, base: dict[str, str], feedback: str
+) -> None:
+    """Calculations first, because tables and charts may use their results."""
     notes = state.get("notes", [])
-    analysis = Analysis()
-    out["analysis"] = analysis  # filled step by step, so that a limit keeps what is done
-    out["analysis_stale"] = False
     evidence = Evidence(notes, analysis)
-    language = LANGUAGE_NAMES[state["language"]]
-    base = {"topic": state["topic"], "notes": notes_text(notes), "language": language}
-    asked = [
-        f"- {i.reason}: {i.sentence}"
-        for review in state.get("reviews", [])[-1:]
-        for i in review.issues
-        if i.fix == "analysis"
-    ]
-    feedback = "\nThe fact-checker asked to redo:\n" + "\n".join(asked) if asked else ""
-
     prompt = load_prompt("analyst_numbers")
     raw = await ctx.llm.structured(prompt.messages(**base, feedback=feedback), NumbersOut)
     errors: list[str] = []
@@ -275,10 +266,31 @@ async def analyze(state: State, ctx: Context, out: dict[str, Any]) -> str:
         else:
             analysis.problems.append(f"Chart “{chart_out.title}” had no 3 comparable values")
 
+
+async def analyze(state: State, ctx: Context, out: dict[str, Any]) -> str:
+    notes = state.get("notes", [])
+    analysis = Analysis()
+    out["analysis"] = analysis  # filled step by step, so that a limit keeps what is done
+    out["analysis_stale"] = False
+    language = LANGUAGE_NAMES[state["language"]]
+    base = {"topic": state["topic"], "notes": notes_text(notes), "language": language}
+    asked = [
+        f"- {i.reason}: {i.sentence}"
+        for review in state.get("reviews", [])[-1:]
+        for i in review.issues
+        if i.fix == "analysis"
+    ]
+    feedback = "\nThe fact-checker asked to redo:\n" + "\n".join(asked) if asked else ""
+
+    try:
+        await add_numbers(state, ctx, analysis, base, feedback)
+    except LLMError as exc:  # the frameworks do not depend on it
+        analysis.problems.append(f"No tables or calculations: {exc}")
+        out["missing"] = [f"analyst: {exc}"]
     frameworks = await ctx.llm.structured(
         load_prompt("analyst_frameworks").messages(**base), FrameworksOut
     )
-    analysis.frameworks = check_frameworks(frameworks, evidence)
+    analysis.frameworks = check_frameworks(frameworks, Evidence(notes, analysis))
     for problem in analysis.problems:
         ctx.emit("analyst", "rejected", problem, {})
     return (

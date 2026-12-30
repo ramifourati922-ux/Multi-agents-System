@@ -9,6 +9,7 @@ from agents.planner import tidy_plan
 from agents.researcher import ExtractedNote, check_note, extract_notes, find_pages, to_note
 from agents.state import merge_notes
 from agents.writer import clean_sentence, write
+from core.llm import LLMError
 from core.models import (
     Analysis,
     Assumption,
@@ -150,6 +151,16 @@ async def test_failed_calculation_is_corrected_once(settings):
     out = {}
     await analyze({"topic": "t", "language": "en", "notes": [note()]}, ctx, out)
     assert [c.value for c in out["analysis"].calculations] == [25e6]
+
+
+async def test_frameworks_survive_a_failure_of_the_tables(settings):
+    cells = [{"text": "Le marché grandit.", "refs": ["Q1N1"]}]
+    swot = {"strengths": cells, "weaknesses": cells, "threats": cells}
+    ctx = make_context(settings, NumbersOut=LLMError("down"), FrameworksOut={"swot": swot})
+    out = {}
+    await analyze({"topic": "t", "language": "fr", "notes": [note()]}, ctx, out)
+    assert [f.kind for f in out["analysis"].frameworks] == ["swot"]
+    assert out["missing"] == ["analyst: down"]
 
 
 async def test_market_sizes_must_decrease_and_charts_need_comparable_points(settings):

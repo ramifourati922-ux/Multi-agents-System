@@ -26,7 +26,7 @@ _langfuse: Any = None  # set by `configure_langfuse`
 
 # Measured on a busy day: Gemma refuses up to 4 requests out of 5, mostly in under a second and at
 # random. Many short retries get through; long pauses only add waiting.
-MAX_ATTEMPTS = 20
+MAX_ATTEMPTS = 30
 FALLBACK_AFTER = 4
 MAX_QUOTA_WAITS = 10
 
@@ -171,7 +171,7 @@ class LiteLLMClient:
                 return response, model, usage
             except _transient() as exc:
                 self.budget.add_usage(Usage(requests=1))
-                delay = min(1.0 + attempt, 8.0) * random.uniform(0.7, 1.3)
+                delay = min(1.0 + attempt, 12.0) * random.uniform(0.7, 1.3)
                 if isinstance(exc, _litellm().RateLimitError):
                     quota = parse_quota_error(str(exc))
                     if quota.daily:
@@ -188,6 +188,8 @@ class LiteLLMClient:
                 else:
                     self.limiter.settle(ticket, 0)  # refused before reading the prompt
                     failures += 1
+                    if isinstance(exc, _litellm().Timeout) and "gemma-4" in model:
+                        kwargs["extra_body"] = NO_THINKING  # long reasoning is what timed out
                 if attempt == MAX_ATTEMPTS:
                     raise LLMError(f"{model}: {type(exc).__name__}") from exc
                 logger.info("%s: %s, retry in %.0f s", model, type(exc).__name__, delay)
