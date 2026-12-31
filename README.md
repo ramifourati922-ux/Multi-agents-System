@@ -100,9 +100,27 @@ uv run python -m eval.injection        # a page that tries to give orders to the
 uv run python -m eval.manual sample    # 30 claims to check by hand, then `score`
 ```
 
+## The same pipeline with CrewAI
+
+[`crew/`](crew) rebuilds the pipeline with CrewAI, in its own environment. The tools, the limits, the checks made by code and nearly all prompts are the same files, so the comparison is about the framework. CrewAI runs the agents, the research loop and the order of the steps: a `Flow` whose router sends work back from the critic.
+
+| | LangGraph | CrewAI |
+| --- | --- | --- |
+| **Research** | Fixed steps: search, read, take notes. The LLM never picks a tool | An agent picks its own searches and pages |
+| **Bad evidence** | The code only offers pages it has read | Live, the agent quoted pages it had never opened. A task guardrail now sends the work back once |
+| **Pause for approval, resume** | Built in: the state is checkpointed at every step | Not used here. An interrupted run replays its cached replies |
+| **Prompts** | Exactly what is in `prompts/` | CrewAI adds the role, the goal and the expected output around them |
+
+```bash
+uv sync --project crew
+uv run python -m eval.run --limit 4 --variants crewai
+```
+
 ## Limitations
 
 - **Sources limit quality.** The system proves that a page says something, not that the page is right. Free pages by market research firms often give growth stories without figures.
+- **An old page can be wrong today.** An early report called Jumia Food a leading player, quoting a 2024 page, although the service had closed. The planner now asks about launches and closures, but nothing guarantees that a page saying so is found.
+- **Two runs differ.** The same topic run twice found different competitors, because the plan, the searches and the pages change. A single report is a starting point, not a complete survey.
 - **Tunisian statistics are sparse.** For a city or a niche there may be no market size at all. The report then says so instead of estimating.
 - **The checks are automatic.** The critic and the judge are Gemma models too, and can share the writer's mistakes. That is why a manual check of 30 claims is part of the evaluation.
 - **Free tier.** Gemma is often overloaded and the token limit is low, so a report takes a while. Requests are retried and moved to the other model when one is busy.
