@@ -110,7 +110,8 @@ def describe(n: int, claim: Claim, evidence: Evidence) -> str:
             "Answer supported if it states no checkable fact, otherwise unsupported."
         )
     details = "\n".join(evidence.detail(r) for r in claim.refs[:REFS_SHOWN])
-    return f"{n}. {claim.text}\nEvidence:\n{details}"
+    advice = "\nThis is the author's advice." if claim.kind == "opinion" else ""
+    return f"{n}. {claim.text}{advice}\nEvidence:\n{details}"
 
 
 async def judge(claims: list[Claim], evidence: Evidence, ctx: Context) -> dict[str, Judgement]:

@@ -3,7 +3,7 @@
 import pytest
 
 from agents.analyst import TableOut, analyze, calculate, check_table
-from agents.critic import collect_claims, prune, review
+from agents.critic import Claim, collect_claims, describe, prune, review
 from agents.evidence import Evidence
 from agents.planner import tidy_plan
 from agents.researcher import ExtractedNote, check_note, extract_notes, find_pages, to_note
@@ -307,3 +307,11 @@ def test_rows_wrapped_in_an_object_are_accepted():
     table = {"section": "pricing", "title": "t", "columns": ["x", "y"]}
     wrapped = TableOut.model_validate({**table, "rows": [{"cells": row}]})
     assert wrapped == TableOut.model_validate({**table, "rows": [row]})
+
+
+def test_the_critic_knows_what_is_advice():
+    evidence = Evidence([note()], Analysis())
+    claim = Claim("recommendations", "Start small.", ["Q1N1"], "opinion", "sentence")
+    assert "advice" in describe(1, claim, evidence)
+    claim.kind = "fact"
+    assert "advice" not in describe(1, claim, evidence)
