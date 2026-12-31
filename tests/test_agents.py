@@ -2,7 +2,7 @@
 
 import pytest
 
-from agents.analyst import analyze, calculate, check_table
+from agents.analyst import TableOut, analyze, calculate, check_table
 from agents.critic import collect_claims, prune, review
 from agents.evidence import Evidence
 from agents.planner import tidy_plan
@@ -300,3 +300,10 @@ def test_failures_are_told_in_plain_words():
 
 def test_every_language_has_the_same_labels():
     assert LABELS["en"].keys() == LABELS["fr"].keys() == LABELS["ar"].keys()
+
+
+def test_rows_wrapped_in_an_object_are_accepted():
+    row = [{"text": "a", "refs": []}, {"text": "b", "refs": ["Q1N1"]}]
+    table = {"section": "pricing", "title": "t", "columns": ["x", "y"]}
+    wrapped = TableOut.model_validate({**table, "rows": [{"cells": row}]})
+    assert wrapped == TableOut.model_validate({**table, "rows": [row]})

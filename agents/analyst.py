@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from agents.charts import draw
 from agents.evidence import Evidence
@@ -36,6 +36,14 @@ class TableOut(BaseModel):
     title: str
     columns: list[str] = Field(min_length=2, max_length=6)
     rows: list[list[Cell]] = Field(max_length=12)
+
+    @field_validator("rows", mode="before")
+    @classmethod
+    def unwrap_rows(cls, rows: Any) -> Any:
+        """Gemma sometimes writes {"cells": [...]} for a row. Asking again would cost a minute."""
+        if not isinstance(rows, list):
+            return rows
+        return [r["cells"] if isinstance(r, dict) and "cells" in r else r for r in rows]
 
 
 class CalculationOut(BaseModel):
