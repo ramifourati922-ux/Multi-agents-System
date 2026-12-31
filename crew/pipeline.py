@@ -52,6 +52,8 @@ FINDINGS = """A list of `findings`. For each fact:
 - `quote`: the words of the page that prove it, copied exactly, 5 to 40 words. Never translate it.
 - `metric`, `value`, `unit`, `year`, `geography`: only for a figure written in the quote.
 - `section`: the report section it serves.
+A company's totals often cover all its countries: unless the page ties a figure to this market, say
+in `claim` that it is for the whole company.
 Leave out what is not about this market. An empty list is a correct answer."""
 
 

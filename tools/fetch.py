@@ -16,7 +16,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from settings import Settings
 from tools.cache import DiskCache
@@ -37,6 +37,12 @@ class Page(BaseModel):
     publisher: str = ""
     date: str | None = None
     text: str
+
+    @field_validator("date")
+    @classmethod
+    def drop_guessed_date(cls, date: str | None) -> str | None:
+        """The extractor writes 1 January when it only finds a year, often a copyright notice."""
+        return None if date and date.endswith("-01-01") else date
 
 
 def resolves_to_public(host: str) -> bool:

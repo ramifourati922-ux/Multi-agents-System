@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from tools.fetch import Fetcher, relevant_passages, resolves_to_public
+from tools.fetch import Fetcher, Page, relevant_passages, resolves_to_public
 from tools.guard import strip_injections, wrap_untrusted
 from tools.rag import RagDocuments
 from tools.search import Searcher, SearchResult, ToolError
@@ -184,3 +184,8 @@ def test_normal_text_is_kept(text):
 
 def test_wrapping_uses_an_unpredictable_tag():
     assert wrap_untrusted("x") != wrap_untrusted("x")
+
+
+def test_a_date_guessed_from_a_year_is_dropped():
+    assert Page(url="u", text="t", date="2000-01-01").date is None
+    assert Page(url="u", text="t", date="2024-05-22").date == "2024-05-22"
