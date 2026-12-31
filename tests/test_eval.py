@@ -8,7 +8,7 @@ import pytest
 from core.llm import ToolCall
 from core.models import SECTION_ORDER, Counters, Draft, Section, Sentence
 from eval import manual, run
-from eval.metrics import Claim, Topic, score_draft, window
+from eval.metrics import Claim, Topic, claim_text, score_draft, window
 from eval.report import START, STOP, metric_rows, update_readme, write_report
 from eval.run import Evaluation, load_topics
 from eval.single_agent import SingleAgent, shorten
@@ -53,6 +53,12 @@ def test_window_shows_the_quote_in_context():
     page = "a" * 2000 + "The quote." + "b" * 2000
     assert len(window(page, "The quote.")) == 1410
     assert window("other page", "The quote.") == "The quote."
+    assert "before" in window("before: The\n  quote. after", "The quote.")  # text of a PDF
+
+
+def test_advice_is_presented_as_advice_to_the_judge():
+    assert claim_text(Sentence(text="a")) == "a"
+    assert "advice" in claim_text(Sentence(text="a", kind="opinion"))
 
 
 async def test_single_agent_uses_the_same_tools(settings):

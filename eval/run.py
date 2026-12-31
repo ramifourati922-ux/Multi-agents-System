@@ -25,7 +25,7 @@ from core.models import Analysis, Counters, Draft
 from core.prompts import prompt_versions
 from core.store import Run
 from core.throttle import QuotaError
-from eval.metrics import EVIDENCE_CHARS, Claim, Topic, score_draft, window
+from eval.metrics import EVIDENCE_CHARS, Claim, Topic, claim_text, score_draft, window
 from eval.report import write_report
 from eval.single_agent import SingleAgent, SingleAgentResult
 from settings import ROOT, Settings, get_settings
@@ -72,7 +72,7 @@ def claims_from_state(state: State, draft: Draft, pages: DiskCache) -> list[Clai
             about = f"[{note.source.publisher}, {note.source.title}, {note.source.date or ''}]"
             parts.append(f"{about}\n{window(page.get('text', ''), note.quote)}")
             urls.append(note.source.url)
-        claims.append(Claim(text=sentence.text, evidence="\n---\n".join(parts), urls=urls))
+        claims.append(Claim(text=claim_text(sentence), evidence="\n---\n".join(parts), urls=urls))
     return claims
 
 
@@ -83,7 +83,8 @@ def claims_from_pages(result: SingleAgentResult) -> list[Claim]:
         if pages:
             share = EVIDENCE_CHARS // len(pages)
             text = "\n---\n".join(p["text"][:share] for p in pages)
-            claims.append(Claim(text=sentence.text, evidence=text, urls=[p["url"] for p in pages]))
+            urls = [p["url"] for p in pages]
+            claims.append(Claim(text=claim_text(sentence), evidence=text, urls=urls))
     return claims
 
 

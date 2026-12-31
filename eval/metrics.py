@@ -2,6 +2,7 @@
 
 import hashlib
 import random
+import re
 
 from pydantic import BaseModel, Field
 
@@ -74,10 +75,19 @@ class Score(BaseModel):
 
 def window(page: str, quote: str, size: int = 700) -> str:
     """The quote in its context, so that the judge does not depend on our own note."""
-    position = page.find(quote[:60])
-    if position < 0:
+    # PDF text has line breaks and double spaces inside sentences.
+    words = [re.escape(w) for w in quote[:60].split()]
+    found = re.search(r"\s+".join(words), page, re.IGNORECASE) if words else None
+    if not found:
         return quote
-    return page[max(0, position - size) : position + len(quote) + size]
+    return page[max(0, found.start() - size) : found.start() + len(quote) + size]
+
+
+def claim_text(sentence: Sentence) -> str:
+    """Advice may cite the facts behind it. The advice itself is not on any page."""
+    if sentence.kind == "fact":
+        return sentence.text
+    return f"{sentence.text} (This is the author's advice: judge only the facts it states.)"
 
 
 async def judge_claims(claims: list[Claim], llm: LLMClient) -> list[tuple[Claim, Verdict, str]]:
