@@ -138,6 +138,17 @@ async def test_evaluation_resumes_and_reports(settings, monkeypatch, tmp_path):
     assert "| Team with critic | Team, no critic |" in text
 
 
+async def test_crewai_result_is_scored_like_the_baseline(settings, monkeypatch):
+    monkeypatch.setattr(run, "LiteLLMClient", lambda s, budget, run_id: FakeLLM(budget, **JUDGE))
+    evaluation = Evaluation(settings)
+    draft = Draft(sections=[Section(key="pricing", paragraphs=[[Sentence(text="a", refs=["P1"])]])])
+    result = {"draft": draft.model_dump(), "pages": {"P1": {"url": "u", "text": "a"}}, "turns": 1}
+    evaluation._save("t.crewai", {"result": result, "counters": Counters().model_dump()})
+    record = await evaluation.record(TOPIC, "crewai")
+    assert record["variant"] == "crewai"
+    assert record["score"]["cited"] == 1
+
+
 def test_readme_table_is_replaced(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text(f"a\n{START}\nold\n{STOP}\nb", "utf-8")

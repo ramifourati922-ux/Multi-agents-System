@@ -1,0 +1,31 @@
+[project]
+name = "market-research-crew"
+version = "0.1.0"
+description = "The same market research pipeline built with CrewAI, to compare it with LangGraph"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "crewai",
+    "litellm",
+    "ddgs",
+    "trafilatura",
+    "psutil",
+    "pydantic-settings",
+    "pyyaml",
+    "pymupdf>=2.3",
+    "httpx>=0.28.1",
+    "numpy>=2.4.6",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::urllib3.exceptions.DependencyWarning"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = [".."]

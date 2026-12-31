@@ -8,7 +8,12 @@ from typing import Any
 from settings import ROOT
 
 Record = dict[str, Any]
-LABELS = {"full": "Team with critic", "no_critic": "Team, no critic", "single": "Single agent"}
+LABELS = {
+    "full": "Team with critic",
+    "no_critic": "Team, no critic",
+    "single": "Single agent",
+    "crewai": "CrewAI team",
+}
 START, STOP = "<!-- results:start -->", "<!-- results:end -->"
 
 

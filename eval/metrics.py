@@ -12,7 +12,7 @@ from core.throttle import in_parallel
 
 MAX_JUDGED = 40  # cited claims judged per report, drawn at random with a fixed seed
 BATCH = 5
-EVIDENCE_CHARS = 5000
+EVIDENCE_CHARS = 7000  # as much as an agent sees of a page
 
 
 class Topic(BaseModel):

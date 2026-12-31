@@ -25,13 +25,14 @@ from core.models import Analysis, Counters, Draft
 from core.prompts import prompt_versions
 from core.store import Run
 from core.throttle import QuotaError
-from eval.metrics import Claim, Topic, score_draft, window
+from eval.metrics import EVIDENCE_CHARS, Claim, Topic, score_draft, window
 from eval.report import write_report
 from eval.single_agent import SingleAgent, SingleAgentResult
 from settings import ROOT, Settings, get_settings
 from tools.cache import DiskCache
 
 VARIANTS = ("full", "no_critic", "single")
+OPTIONAL = ("crewai",)  # needs the separate environment of crew/
 TOPICS = ROOT / "eval" / "topics.yaml"
 RESULTS = ROOT / "eval" / "results"
 
@@ -80,7 +81,7 @@ def claims_from_pages(result: SingleAgentResult) -> list[Claim]:
     for _, sentence in result.draft.sentences():
         pages = [result.pages[r] for r in sentence.refs if r in result.pages]
         if pages:
-            share = 5000 // len(pages)
+            share = EVIDENCE_CHARS // len(pages)
             text = "\n---\n".join(p["text"][:share] for p in pages)
             claims.append(Claim(text=sentence.text, evidence=text, urls=[p["url"] for p in pages]))
     return claims
@@ -136,13 +137,32 @@ class Evaluation:
                    {"result": result.model_dump(), "counters": counters.model_dump()})  # fmt: skip
         return result, counters
 
+    async def crew(self, topic: Topic) -> tuple[SingleAgentResult, Counters]:
+        """Run the CrewAI version in its own environment, whose dependencies are separate."""
+        name = f"{topic.id}.crewai"
+        if not (self.folder / f"{name}.json").exists():
+            folder = ROOT / "crew" / ".venv"
+            python = next((p for p in (folder / "Scripts/python.exe", folder / "bin/python")
+                           if p.exists()), None)  # fmt: skip
+            if python is None:
+                raise StoppedError("Install the CrewAI version first: uv sync --project crew")
+            process = await asyncio.create_subprocess_exec(
+                str(python), "-u", "-m", "crew.main", topic.topic, "--lang", topic.language,
+                "--id", f"crewai-{self.digest}-{topic.id}",
+                "--out", str(self.folder / f"{name}.json"), cwd=ROOT,
+            )  # fmt: skip
+            if await process.wait():
+                raise StoppedError(f"{topic.id}: the CrewAI run failed")
+        saved = self._load(name)
+        return SingleAgentResult(**saved["result"]), Counters(**saved["counters"])
+
     async def record(self, topic: Topic, variant: str) -> dict[str, Any]:
         """Answer and score one topic with one variant."""
         name = f"{topic.id}.{variant}.score"
         if saved := self._load(name):
             return dict(saved)
-        if variant == "single":
-            result, counters = await self.single(topic)
+        if variant in ("single", "crewai"):
+            result, counters = await (self.crew if variant == "crewai" else self.single)(topic)
             draft, claims = result.draft, claims_from_pages(result)
         else:
             state = await self.team(topic)
@@ -207,7 +227,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate the agents")
     parser.add_argument("--limit", type=int, help="Only the first topics")
     parser.add_argument("--topics", nargs="*", default=[])
-    parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=list(VARIANTS))
+    parser.add_argument(
+        "--variants", nargs="+", choices=VARIANTS + OPTIONAL, default=list(VARIANTS)
+    )
     args = parser.parse_args()
     keep_awake()
     return asyncio.run(main_async(args))

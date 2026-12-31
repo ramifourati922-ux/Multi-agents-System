@@ -10,7 +10,7 @@ from core.budget import BudgetExceeded
 from core.llm import LLMError, Message, ToolCall
 from core.models import SECTION_ORDER, Draft, Language, Section, SectionKey, Sentence
 from core.prompts import load_prompt
-from tools.fetch import relevant_passages
+from tools.fetch import Page, relevant_passages
 from tools.guard import strip_injections, wrap_untrusted
 from tools.sandbox import SandboxError, run_python
 from tools.search import ToolError
@@ -69,8 +69,12 @@ class SingleAgent:
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
         self.pages: dict[str, dict[str, str]] = {}
+        self.sources: dict[str, Page] = {}
 
-    async def _use(self, call: ToolCall) -> str:
+    def page_id(self, url: str, question: str) -> str:
+        return f"P{len(self.pages) + 1}"
+
+    async def use(self, call: ToolCall) -> str:
         ctx, arguments = self.ctx, {k: str(v) for k, v in call.arguments.items()}
         try:
             if call.name == "search_web":
@@ -88,7 +92,8 @@ class SingleAgent:
                 text = relevant_passages(text, arguments["question"], ctx.settings.page_chars)
                 if not text:
                     return "Nothing on this page answers the question"
-                page_id = f"P{len(self.pages) + 1}"
+                page_id = self.page_id(arguments["url"], arguments["question"])
+                self.sources[page_id] = page
                 about = f"{page.title} ({page.publisher}, {page.date or 'undated'})"
                 self.pages[page_id] = {"url": page.url, "text": f"{about}\n{text}"}
                 return f"Page {page_id}: " + wrap_untrusted(f"{about}\n{text}")
@@ -126,7 +131,7 @@ class SingleAgent:
                         "name": c.name, "arguments": c.model_dump_json(include={"arguments"})[13:-1]
                     }} for c in calls]})  # fmt: skip
                 for call in calls:
-                    reply = await self._use(call)
+                    reply = await self.use(call)
                     messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name,
                                      "content": reply})  # fmt: skip
                     ctx.emit("single", "tool", f"{call.name}: {str(call.arguments)[:120]}", {})
