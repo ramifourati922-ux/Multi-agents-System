@@ -81,6 +81,21 @@ async def test_a_rejected_sentence_is_corrected_then_checked_again(settings):
     assert "Le marché progresse." in [s.text for _, s in result.draft.sentences()]
 
 
+async def test_quotes_from_unread_pages_are_sent_back_once(settings):
+    asked = []
+
+    def findings(messages):
+        asked.append(json.dumps(messages, ensure_ascii=False))
+        good = {"page": URL, "claim": QUOTE, "quote": QUOTE, "section": "market_size"}
+        retry = "None of these quotes" in asked[-1]
+        return {"findings": [good if retry else {**good, "page": "https://unread.example"}]}
+
+    ctx = scripted(settings, Findings=findings)
+    result = await run(ctx, "La livraison de repas à Sfax", "fr")
+    assert len(asked) == 4  # two questions, each sent back once
+    assert any(s.refs for _, s in result.draft.sentences())
+
+
 async def test_a_failed_research_does_not_stop_the_crew(settings):
     ctx = scripted(settings, Findings=LLMError("down"))
     result = await run(ctx, "La livraison de repas à Sfax", "fr")
