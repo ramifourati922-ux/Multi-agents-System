@@ -35,7 +35,10 @@ def metric_rows(records: dict[str, list[Record]]) -> list[tuple[str, list[str]]]
     return [
         ("Citation precision", [percent(v) for v in scores("precision")]),
         ("Citation coverage", [percent(v) for v in scores("coverage")]),
-        ("Hallucinated claims per report", [f"{v or 0:.1f}" for v in scores("hallucinations")]),
+        ("Hallucinated claims per report", [
+            "n/a" if not v else f"{h or 0:.1f}"
+            for h, v in zip(scores("hallucinations"), scores("sentences"), strict=True)
+        ]),
         ("Cited claims per report", [f"{v or 0:.0f}" for v in scores("cited")]),
         ("Section coverage", [percent(v) for v in scores("section_coverage")]),
         ("Expected facts found", [percent(v) for v in scores("fact_coverage")]),
@@ -100,9 +103,10 @@ def write_report(records: list[Record], config: dict[str, Any], folder: Path) ->
               "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]  # fmt: skip
     for r in sorted(records, key=lambda r: (r["topic"], list(LABELS).index(r["variant"]))):
         s, c = r["score"], r["counters"]
+        hallucinated = f"{s['hallucinations']:.1f}" if s["sentences"] else "n/a"
         lines.append(
             f"| {r['topic']} | {LABELS[r['variant']]} | {percent(s['precision'])} | "
-            f"{percent(s['coverage'])} | {s['hallucinations']:.1f} | {s['cited']} | "
+            f"{percent(s['coverage'])} | {hallucinated} | {s['cited']} | "
             f"{c['prompt_tokens'] + c['completion_tokens']:,} | {c['elapsed_s'] / 60:.0f} |"
         )
     lines += ["", "## Claims the judge did not accept", ""]

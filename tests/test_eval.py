@@ -6,10 +6,10 @@ import json
 import pytest
 
 from core.llm import ToolCall
-from core.models import SECTION_ORDER, Draft, Section, Sentence
+from core.models import SECTION_ORDER, Counters, Draft, Section, Sentence
 from eval import manual, run
 from eval.metrics import Claim, Topic, score_draft, window
-from eval.report import START, STOP, update_readme, write_report
+from eval.report import START, STOP, metric_rows, update_readme, write_report
 from eval.run import Evaluation, load_topics
 from eval.single_agent import SingleAgent, shorten
 from tests.world import FakeLLM, make_context
@@ -84,6 +84,27 @@ async def test_single_agent_uses_the_same_tools(settings):
     assert json.loads(seen[-1][2]["tool_calls"][0]["function"]["arguments"]) == {
         "query": "livraison"
     }
+
+
+async def test_single_agent_is_reminded_to_read_before_it_concludes(settings):
+    ctx, seen = make_context(settings), []
+
+    async def with_tools(messages, tools):
+        seen.append(messages)
+        return "A report from memory", []
+
+    ctx.llm.with_tools = with_tools
+    result = await SingleAgent(ctx).run("t", "fr")
+    assert len(seen) == 3  # two reminders, then the agent is taken at its word
+    assert "read_page" in seen[-1][-1]["content"]
+    assert result.draft.sections == []
+
+
+def test_an_empty_report_has_no_hallucination_score():
+    score = {"precision": None, "coverage": None, "hallucinations": 0.0, "cited": 0,
+             "sentences": 0, "section_coverage": 0.0, "fact_coverage": 0.0}  # fmt: skip
+    record = {"variant": "single", "score": score, "counters": Counters().model_dump()}
+    assert dict(metric_rows({"single": [record]}))["Hallucinated claims per report"] == ["n/a"]
 
 
 def test_old_tool_results_are_shortened_first():

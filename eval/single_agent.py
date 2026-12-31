@@ -18,6 +18,11 @@ from tools.search import ToolError
 MAX_TURNS = 25
 HISTORY_CHARS = 30_000  # what fits in one request on the free tier
 PAGES_CHARS = 30_000
+MAX_REMINDERS = 2
+REMINDER = (
+    "You have not read any page yet, so the report would have no evidence. Open the most "
+    "trustworthy results with read_page first."
+)
 
 
 def _tool(name: str, description: str, **parameters: str) -> dict[str, Any]:
@@ -103,11 +108,17 @@ class SingleAgent:
                 language=name, topic=topic, today=ctx.today.isoformat()
             )
         ]
-        turns, stopped = 0, ""
+        turns, stopped, reminders = 0, "", 0
         try:
             while turns < MAX_TURNS and not (stopped := ctx.budget.reached(0.8)):
                 turns += 1
                 text, calls = await ctx.llm.with_tools(shorten(messages), TOOLS)
+                if not calls and not self.pages and reminders < MAX_REMINDERS:
+                    # Seen live: ten searches, then a report from memory that cites nothing.
+                    reminders += 1
+                    messages += [{"role": "assistant", "content": text or "DONE"},
+                                 {"role": "user", "content": REMINDER}]  # fmt: skip
+                    continue
                 if not calls:
                     break
                 messages.append({"role": "assistant", "content": text, "tool_calls": [
