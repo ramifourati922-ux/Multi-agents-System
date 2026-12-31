@@ -92,10 +92,10 @@ Three versions, same models, tools and limits: the team, the team without its cr
 No result yet.
 <!-- results:end -->
 
-The [10 topics](eval/topics.yaml) each have a checklist of sections and facts. To reproduce:
+[10 topics](eval/topics.yaml) are defined, each with a checklist of sections and facts. The first four were chosen for the measured runs, two in French and two in English: a report takes about 40 minutes on the free tier. To reproduce:
 
 ```bash
-uv run python -m eval.run              # resumable: run it again after a quota stop
+uv run python -m eval.run --limit 4    # resumable: run it again after a quota stop
 uv run python -m eval.injection        # a page that tries to give orders to the models
 uv run python -m eval.manual sample    # 30 claims to check by hand, then `score`
 ```
