@@ -13,7 +13,7 @@ from core.throttle import in_parallel
 
 MAX_JUDGED = 40  # cited claims judged per report, drawn at random with a fixed seed
 BATCH = 5
-EVIDENCE_CHARS = 7000  # as much as an agent sees of a page
+EVIDENCE_CHARS = 7000  # source text per claim, the same for every version
 
 
 class Topic(BaseModel):
@@ -81,6 +81,15 @@ def window(page: str, quote: str, size: int = 700) -> str:
     if not found:
         return quote
     return page[max(0, found.start() - size) : found.start() + len(quote) + size]
+
+
+def passages(page: str, quotes: list[str], limit: int) -> str:
+    """The whole page when it fits, as for the single agent, else the text around each quote."""
+    if page and len(page) <= limit:
+        return page
+    share = limit // len(quotes)
+    found = [window(page, q, max(0, share - len(q)) // 2) for q in quotes]
+    return "\n[...]\n".join(dict.fromkeys(found))
 
 
 def claim_text(sentence: Sentence) -> str:

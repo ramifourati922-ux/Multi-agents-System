@@ -8,7 +8,7 @@ import pytest
 from core.llm import ToolCall
 from core.models import SECTION_ORDER, Counters, Draft, Section, Sentence
 from eval import manual, run
-from eval.metrics import Claim, Topic, claim_text, score_draft, window
+from eval.metrics import Claim, Topic, claim_text, passages, score_draft, window
 from eval.report import START, STOP, metric_rows, update_readme, write_report
 from eval.run import Evaluation, load_topics
 from eval.single_agent import SingleAgent, shorten
@@ -54,6 +54,14 @@ def test_window_shows_the_quote_in_context():
     assert len(window(page, "The quote.")) == 1410
     assert window("other page", "The quote.") == "The quote."
     assert "before" in window("before: The\n  quote. after", "The quote.")  # text of a PDF
+
+
+def test_the_judge_sees_a_short_page_whole_and_every_quote_of_a_long_one():
+    page = "First call: 6 TND." + "." * 2000 + "Second call: 4 TND."
+    assert passages(page, ["First call"], 7000) == page
+    text = passages(page + "x" * 9000, ["First call", "Second call"], 3000)
+    assert "6 TND" in text and "4 TND" in text and len(text) < 3100
+    assert passages("", ["A quote"], 7000) == "A quote"
 
 
 def test_advice_is_presented_as_advice_to_the_judge():

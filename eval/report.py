@@ -124,6 +124,8 @@ def write_report(records: list[Record], config: dict[str, Any], folder: Path) ->
     lines += ["", "## How to read this", "",
               "- Precision: share of cited claims that the judge finds fully supported by the text "
               "of the cited pages. At most 40 claims per report, drawn at random.",
+              "- For each claim the judge gets up to 7,000 characters of the cited pages, "
+              "whichever version wrote it.",
               "- Advice that cites a source is judged only on the facts it states.",
               "- Coverage: cited sentences among all factual sentences.",
               "- Hallucinated claims: the unsupported and contradicted share, applied to all cited "

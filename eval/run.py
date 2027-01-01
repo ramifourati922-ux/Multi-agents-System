@@ -25,7 +25,7 @@ from core.models import Analysis, Counters, Draft
 from core.prompts import prompt_versions
 from core.store import Run
 from core.throttle import QuotaError
-from eval.metrics import EVIDENCE_CHARS, Claim, Topic, claim_text, score_draft, window
+from eval.metrics import EVIDENCE_CHARS, Claim, Topic, claim_text, passages, score_draft
 from eval.report import write_report
 from eval.single_agent import SingleAgent, SingleAgentResult
 from settings import ROOT, Settings, get_settings
@@ -57,22 +57,30 @@ def run_config(settings: Settings) -> dict[str, Any]:
 
 
 def claims_from_state(state: State, draft: Draft, pages: DiskCache) -> list[Claim]:
-    """The judge reads the page around each quote, not the notes of the agents."""
+    """The judge reads the cited pages, not the notes of the agents."""
     evidence = Evidence(state.get("notes", []), state.get("analysis") or Analysis())
     claims = []
     for _, sentence in draft.sentences():
         if not sentence.refs:
             continue
-        parts, urls = [], []
+        parts: list[str] = []
+        quotes: dict[str, list[str]] = {}  # by page
+        sources = {}
         for ref in sentence.refs:
             if ref in evidence.calculations:
                 parts.append(evidence.calculation_line(evidence.calculations[ref]))
         for note in evidence.root_notes(sentence.refs):
-            page = pages.get(note.source.url) or {}
-            about = f"[{note.source.publisher}, {note.source.title}, {note.source.date or ''}]"
-            parts.append(f"{about}\n{window(page.get('text', ''), note.quote)}")
-            urls.append(note.source.url)
-        claims.append(Claim(text=claim_text(sentence), evidence="\n---\n".join(parts), urls=urls))
+            quotes.setdefault(note.source.url, []).append(note.quote)
+            sources[note.source.url] = note.source
+        room = EVIDENCE_CHARS - sum(map(len, parts))
+        for url, found in quotes.items():
+            s = sources[url]
+            about = f"[{s.publisher}, {s.title}, {s.date or ''}]"
+            page = (pages.get(url) or {}).get("text", "")
+            limit = max(0, room // len(quotes) - len(about) - 10)
+            parts.append(f"{about}\n{passages(page, found, limit)}")
+        text = "\n---\n".join(parts)
+        claims.append(Claim(text=claim_text(sentence), evidence=text, urls=list(quotes)))
     return claims
 
 
