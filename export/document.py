@@ -86,9 +86,7 @@ class Citations:
         return [Run(text=text + " " if numbers else text), *(Run(cite=n) for n in numbers)]
 
 
-def build_document(
-    state: State, settings: Settings, today: date, removed: Sequence[str] = ()
-) -> Document:
+def build_document(state: State, settings: Settings, today: date) -> Document:
     language = state["language"]
     label = LABELS[language]
     analysis = state.get("analysis") or Analysis()
@@ -130,7 +128,7 @@ def build_document(
         if not (section.paragraphs or tables or charts or frameworks):
             add(Paragraph(runs=[Run(text=label["no_data"])], style="note"))
 
-    _methodology(document, state, settings, citations, removed)
+    _methodology(document, state, settings, citations)
     add(Heading(text=label["sources"]))
     for number, (source, quotes) in enumerate(citations.sources, 1):
         add(SourceBlock(number=number, source=source, quotes=quotes))
@@ -142,7 +140,6 @@ def _methodology(
     state: State,
     settings: Settings,
     citations: Citations,
-    removed: Sequence[str],
 ) -> None:
     """Written by code from the counters, so it cannot embellish what was done."""
     label = LABELS[state["language"]]
@@ -169,7 +166,9 @@ def _methodology(
     )
     paragraph(
         label["check"].format(
-            checked=sum(r.checked for r in reviews), rounds=len(reviews), removed=len(removed)
+            checked=sum(r.checked for r in reviews),
+            rounds=len(reviews),
+            removed=len(state.get("removed", [])),
         )
     )
     if skipped := next((r.skipped for r in reviews if r.skipped), ""):

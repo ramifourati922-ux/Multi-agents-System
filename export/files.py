@@ -1,7 +1,7 @@
 """Write the report in every format."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 
 from agents.state import Context, State
@@ -13,11 +13,11 @@ from export.pdf import to_pdf
 logger = logging.getLogger(__name__)
 
 
-def export_report(state: State, ctx: Context, removed: Sequence[str] = ()) -> dict[str, str]:
+def export_report(state: State, ctx: Context) -> dict[str, str]:
     """Returns the path of each format. One failing format does not lose the others."""
     folder = Path(ctx.output_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    document = build_document(state, ctx.settings, ctx.today, removed)
+    document = build_document(state, ctx.settings, ctx.today)
     files = {}
 
     def save_markdown(document: Document, path: Path) -> None:

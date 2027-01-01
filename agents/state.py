@@ -69,6 +69,7 @@ class State(TypedDict, total=False):
     first_counters: Counters
     reviews: Annotated[list[Review], lambda old, new: [*old, *new]]
     verdicts: Annotated[dict[str, Verdict], lambda old, new: {**old, **new}]
+    removed: list[str]  # claims still rejected at the end, taken out of the report
     counters: Annotated[Counters, merge_counters]
     missing: Annotated[list[str], union]  # what limits or failures left out
     stop_reason: str

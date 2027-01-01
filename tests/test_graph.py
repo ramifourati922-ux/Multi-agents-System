@@ -1,6 +1,7 @@
 """The whole graph with a scripted LLM and a recorded web: approval, critic loop, limits, export."""
 
 import re
+from pathlib import Path
 
 import docx
 import pymupdf
@@ -100,6 +101,10 @@ async def test_critic_loop_ends_after_two_rounds_and_removes_the_claim(make_runn
     assert len(state["reviews"]) == 3  # two corrections, then a final check
     assert {"F11", "F21"} <= set(state["researched"])
     assert state["draft"].sentences() == []
+    # The page of the app is built from the state: it must show the same count as the files.
+    assert state["removed"]
+    written = Path(state["files"]["md"]).read_text("utf-8")
+    assert f" {len(state['removed'])} affirmations restées" in written
     assert state["first_draft"].sentences() != []
 
 

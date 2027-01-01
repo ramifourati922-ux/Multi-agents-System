@@ -4,6 +4,8 @@
 **Solution.** A team of LangGraph agents that plans the study, asks for your approval, searches the web, computes in a sandbox, and checks every claim against its source before you read it.
 **Result.** A report in French, English or Arabic (Markdown, PDF, Word) where each fact links to a source and shows the exact quote behind it.
 
+**[Read a sample report](docs/sample-report.pdf)**: e-commerce in Tunisia, written in one run and not edited by hand.
+
 <!-- demo GIF: docs/demo.gif, to be recorded -->
 
 ## How it works
@@ -121,6 +123,7 @@ uv run python -m eval.run --limit 4 --variants crewai
 - **Sources limit quality.** The system proves that a page says something, not that the page is right. Free pages by market research firms often give growth stories without figures.
 - **An old page can be wrong today.** An early report called Jumia Food a leading player, quoting a 2024 page, although the service had closed. The planner now asks about launches and closures, but nothing guarantees that a page saying so is found.
 - **Two runs differ.** The same topic run twice found different competitors, because the plan, the searches and the pages change. A single report is a starting point, not a complete survey.
+- **One cost is slightly understated.** The PC restarted during the Sfax run. Some model replies were replayed from the cache, and the counters do not include them.
 - **Tunisian statistics are sparse.** For a city or a niche there may be no market size at all. The report then says so instead of estimating.
 - **The checks are automatic.** The critic and the judge are Gemma models too, and can share the writer's mistakes. That is why a manual check of 30 claims is part of the evaluation.
 - **Free tier.** Gemma is often overloaded and the token limit is low, so a report takes a while. Requests are retried and moved to the other model when one is busy.

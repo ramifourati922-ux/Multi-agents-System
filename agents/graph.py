@@ -129,12 +129,12 @@ def build_graph(ctx: Context, checkpointer: BaseCheckpointSaver[Any] | None = No
         draft, analysis, removed = critic.prune(
             state["draft"], state["analysis"], state.get("verdicts", {})
         )
-        final: State = {**state, "draft": draft, "analysis": analysis}
+        final: State = {**state, "draft": draft, "analysis": analysis, "removed": removed}
         final["counters"] = ctx.budget.snapshot()
-        files = export_report(final, ctx, removed)
+        files = export_report(final, ctx)
         ctx.emit("finalize", "end", f"Report ready, {len(removed)} rejected claims removed", {
             "removed": removed})  # fmt: skip
-        return {"draft": draft, "analysis": analysis, "files": files,
+        return {"draft": draft, "analysis": analysis, "removed": removed, "files": files,
                 "counters": ctx.budget.snapshot()}  # fmt: skip
 
     graph = StateGraph(State)
