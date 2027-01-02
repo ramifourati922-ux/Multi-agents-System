@@ -9,7 +9,9 @@ os.environ["CREWAI_TRACING_ENABLED"] = "false"
 
 import pytest
 
+from agents.charts import draw
 from core.llm import LLMError, ToolCall
+from core.models import Chart, ChartPoint
 from crew.pipeline import run
 from settings import Settings
 from tests.world import INJECTION, PAGES, make_context
@@ -108,3 +110,10 @@ async def test_the_token_limit_stops_the_crew(settings):
     result = await run(ctx, "La livraison de repas à Sfax", "fr")
     assert "token budget" in result.stopped
     assert ctx.budget.counters.tokens <= 700
+
+
+def test_charts_can_be_drawn_in_this_environment(tmp_path):
+    """The analyst is shared: this environment needs its libraries too."""
+    points = [ChartPoint(label=str(y), ref="N1", value=v) for y, v in ((2024, 1), (2025, 2))]
+    draw(Chart(section="market_size", title="Sales", points=points), tmp_path / "chart.png")
+    assert (tmp_path / "chart.png").stat().st_size > 0
